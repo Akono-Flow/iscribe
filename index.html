@@ -1,0 +1,5477 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Video Transcription & Quiz Manager</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;500;600;700&display=swap");
+
+      :root {
+        --bg-primary: #0a0e14;
+        --bg-secondary: #151a23;
+        --bg-tertiary: #1e2530;
+        --bg-hover: #262d3b;
+        --text-primary: #e6e8eb;
+        --text-secondary: #9ca3af;
+        --text-muted: #6b7280;
+        --accent-primary: #3b82f6;
+        --accent-hover: #2563eb;
+        --accent-success: #10b981;
+        --accent-warning: #f59e0b;
+        --accent-error: #ef4444;
+        --border-color: #2d3748;
+        --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+        --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+        --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+        --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        --font-body: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+        --font-mono: "JetBrains Mono", monospace;
+      }
+
+      [data-theme="light"] {
+        --bg-primary: #f9fafb;
+        --bg-secondary: #ffffff;
+        --bg-tertiary: #f3f4f6;
+        --bg-hover: #e5e7eb;
+        --text-primary: #111827;
+        --text-secondary: #4b5563;
+        --text-muted: #9ca3af;
+        --border-color: #e5e7eb;
+        --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.15);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: var(--font-body);
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        line-height: 1.6;
+        overflow: hidden;
+      }
+
+      /* Layout */
+      .app-container {
+        display: flex;
+        height: 100vh;
+        width: 100vw;
+      }
+
+      /* Sidebar */
+      .sidebar {
+        width: 240px;
+        background: var(--bg-secondary);
+        border-right: 1px solid var(--border-color);
+        display: flex;
+        flex-direction: column;
+        z-index: 10;
+      }
+
+      .app-header {
+        padding: 20px;
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .app-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 4px;
+      }
+
+      .app-subtitle {
+        font-size: 11px;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+      }
+
+      .nav-tabs {
+        flex: 1;
+        padding: 12px 0;
+        overflow-y: auto;
+      }
+
+      .nav-tab {
+        display: flex;
+        align-items: center;
+        padding: 12px 20px;
+        cursor: pointer;
+        transition: var(--transition);
+        color: var(--text-secondary);
+        font-weight: 500;
+        font-size: 14px;
+        border-left: 3px solid transparent;
+      }
+
+      .nav-tab:hover {
+        background: var(--bg-hover);
+        color: var(--text-primary);
+      }
+
+      .nav-tab.active {
+        background: var(--bg-tertiary);
+        color: var(--accent-primary);
+        border-left-color: var(--accent-primary);
+      }
+
+      .nav-tab-icon {
+        width: 20px;
+        height: 20px;
+        margin-right: 12px;
+        opacity: 0.8;
+      }
+
+      .sidebar-footer {
+        padding: 16px 20px;
+        border-top: 1px solid var(--border-color);
+      }
+
+      .stats-grid {
+        display: grid;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .stat-item {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+      }
+
+      .stat-label {
+        color: var(--text-muted);
+      }
+
+      .stat-value {
+        color: var(--text-primary);
+        font-weight: 600;
+        font-family: var(--font-mono);
+      }
+
+      .theme-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px;
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        cursor: pointer;
+        transition: var(--transition);
+      }
+
+      .theme-toggle:hover {
+        background: var(--bg-hover);
+      }
+
+      /* Main Content */
+      .main-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .content-header {
+        padding: 20px 24px;
+        background: var(--bg-secondary);
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .content-title {
+        font-size: 20px;
+        font-weight: 600;
+      }
+
+      .header-actions {
+        display: flex;
+        gap: 8px;
+      }
+
+      .content-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 24px;
+      }
+
+      /* Tab Content */
+      .tab-content {
+        display: none;
+      }
+
+      .tab-content.active {
+        display: block;
+      }
+
+      /* Buttons */
+      .btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: var(--transition);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--font-body);
+      }
+
+      .btn-primary {
+        background: var(--accent-primary);
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background: var(--accent-hover);
+      }
+
+      .btn-secondary {
+        background: var(--bg-tertiary);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
+      }
+
+      .btn-secondary:hover {
+        background: var(--bg-hover);
+      }
+
+      .btn-success {
+        background: var(--accent-success);
+        color: white;
+      }
+
+      .btn-warning {
+        background: var(--accent-warning);
+        color: white;
+      }
+
+      .btn-error {
+        background: var(--accent-error);
+        color: white;
+      }
+
+      .btn-icon {
+        padding: 8px;
+        width: 36px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Icon Button */
+      .icon-btn {
+        width: 32px;
+        height: 32px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: var(--transition);
+        color: var(--text-secondary);
+      }
+
+      .icon-btn:hover {
+        background: var(--bg-hover);
+        color: var(--text-primary);
+      }
+
+      /* Video Player */
+      .video-container {
+        background: #000;
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 20px;
+        position: relative;
+      }
+
+      .video-player {
+        width: 100%;
+        max-height: 60vh;
+        display: block;
+      }
+
+      .video-controls {
+        padding: 16px;
+        background: var(--bg-secondary);
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .video-upload-zone {
+        border: 2px dashed var(--border-color);
+        border-radius: 8px;
+        padding: 48px;
+        text-align: center;
+        cursor: pointer;
+        transition: var(--transition);
+      }
+
+      .video-upload-zone:hover {
+        border-color: var(--accent-primary);
+        background: var(--bg-tertiary);
+      }
+
+      .video-upload-icon {
+        font-size: 48px;
+        margin-bottom: 12px;
+        opacity: 0.5;
+      }
+
+      /* Timeline Markers */
+      .timeline-container {
+        margin: 20px 0;
+        background: var(--bg-secondary);
+        border-radius: 8px;
+        padding: 16px;
+      }
+
+      .timeline-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+
+      .timeline-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .markers-list {
+        max-height: 200px;
+        overflow-y: auto;
+      }
+
+      .marker-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 12px;
+        background: var(--bg-tertiary);
+        border-radius: 6px;
+        margin-bottom: 6px;
+        cursor: pointer;
+        transition: var(--transition);
+      }
+
+      .marker-item:hover {
+        background: var(--bg-hover);
+      }
+
+      .marker-time {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--accent-primary);
+        min-width: 60px;
+      }
+
+      .marker-note {
+        flex: 1;
+        font-size: 13px;
+        color: var(--text-secondary);
+      }
+
+      /* Question Widget */
+      .questions-container {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .question-widget {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 16px;
+        position: relative;
+        transition: var(--transition);
+      }
+
+      .question-widget:hover {
+        border-color: var(--accent-primary);
+        box-shadow: var(--shadow-md);
+      }
+
+      .question-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+
+      .question-number {
+        font-family: var(--font-mono);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--accent-primary);
+      }
+
+      .question-actions {
+        display: flex;
+        gap: 4px;
+      }
+
+      .question-fields {
+        display: grid;
+        gap: 12px;
+      }
+
+      .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .form-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .form-input,
+      .form-textarea,
+      .form-select {
+        padding: 10px 12px;
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 14px;
+        transition: var(--transition);
+      }
+
+      .form-input:focus,
+      .form-textarea:focus,
+      .form-select:focus {
+        outline: none;
+        border-color: var(--accent-primary);
+        background: var(--bg-primary);
+      }
+
+      .form-textarea {
+        resize: vertical;
+        min-height: 80px;
+      }
+
+      /* Media Attachment */
+      .media-attachment {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        background: var(--bg-tertiary);
+        border-radius: 6px;
+        margin-top: 8px;
+      }
+
+      .media-preview {
+        width: 60px;
+        height: 60px;
+        border-radius: 4px;
+        object-fit: cover;
+        background: var(--bg-primary);
+      }
+
+      .media-info {
+        flex: 1;
+      }
+
+      .media-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .media-meta {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      /* Capture Tab */
+      .capture-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 16px;
+      }
+
+      .capture-card {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        overflow: hidden;
+        cursor: pointer;
+        transition: var(--transition);
+        position: relative;
+      }
+
+      .capture-card:hover {
+        border-color: var(--accent-primary);
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-lg);
+      }
+
+      .capture-card.selected {
+        border-color: var(--accent-success);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+      }
+
+      .capture-preview {
+        width: 100%;
+        height: 150px;
+        object-fit: cover;
+        background: var(--bg-primary);
+      }
+
+      .capture-info {
+        padding: 12px;
+      }
+
+      .capture-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 4px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .capture-meta {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .capture-actions {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        display: flex;
+        gap: 4px;
+        opacity: 0;
+        transition: var(--transition);
+      }
+
+      .capture-card:hover .capture-actions {
+        opacity: 1;
+      }
+
+      /* Modal */
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.8);
+        backdrop-filter: blur(4px);
+        z-index: 1000;
+        padding: 20px;
+        overflow-y: auto;
+      }
+
+      .modal.active {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .modal-content {
+        background: var(--bg-secondary);
+        border-radius: 12px;
+        max-width: 600px;
+        width: 100%;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-shadow: var(--shadow-lg);
+      }
+
+      .modal-header {
+        padding: 20px 24px;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .modal-title {
+        font-size: 18px;
+        font-weight: 600;
+      }
+
+      .modal-body {
+        padding: 24px;
+      }
+
+      .modal-footer {
+        padding: 16px 24px;
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        gap: 12px;
+        justify-content: flex-end;
+      }
+
+      /* Toast Notifications */
+      .toast-container {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 2000;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .toast {
+        min-width: 300px;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 16px;
+        box-shadow: var(--shadow-lg);
+        display: flex;
+        align-items: start;
+        gap: 12px;
+        animation: slideIn 0.3s ease-out;
+      }
+
+      @keyframes slideIn {
+        from {
+          transform: translateX(400px);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+
+      .toast-icon {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+      }
+
+      .toast-content {
+        flex: 1;
+      }
+
+      .toast-title {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+
+      .toast-message {
+        font-size: 13px;
+        color: var(--text-secondary);
+      }
+
+      .toast.success {
+        border-left: 4px solid var(--accent-success);
+      }
+
+      .toast.error {
+        border-left: 4px solid var(--accent-error);
+      }
+
+      .toast.warning {
+        border-left: 4px solid var(--accent-warning);
+      }
+
+      .toast.info {
+        border-left: 4px solid var(--accent-primary);
+      }
+
+      /* Tooltip */
+      .tooltip {
+        position: relative;
+        display: inline-block;
+      }
+
+      .tooltip .tooltip-text {
+        visibility: hidden;
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        text-align: center;
+        padding: 6px 12px;
+        border-radius: 6px;
+        position: absolute;
+        z-index: 100;
+        bottom: 125%;
+        left: 50%;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        font-size: 12px;
+        box-shadow: var(--shadow-md);
+        border: 1px solid var(--border-color);
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+
+      .tooltip:hover .tooltip-text {
+        visibility: visible;
+        opacity: 1;
+      }
+
+      /* Settings */
+      .settings-section {
+        margin-bottom: 32px;
+      }
+
+      .settings-section-title {
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 16px;
+        color: var(--text-primary);
+      }
+
+      .settings-group {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 16px;
+        margin-bottom: 12px;
+      }
+
+      .setting-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .setting-item:last-child {
+        border-bottom: none;
+      }
+
+      .setting-label {
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      .setting-description {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-top: 4px;
+      }
+
+      .toggle-switch {
+        position: relative;
+        width: 48px;
+        height: 24px;
+      }
+
+      .toggle-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .toggle-slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 24px;
+        transition: var(--transition);
+      }
+
+      .toggle-slider:before {
+        position: absolute;
+        content: "";
+        height: 16px;
+        width: 16px;
+        left: 3px;
+        bottom: 3px;
+        background: var(--text-secondary);
+        border-radius: 50%;
+        transition: var(--transition);
+      }
+
+      .toggle-switch input:checked + .toggle-slider {
+        background: var(--accent-primary);
+        border-color: var(--accent-primary);
+      }
+
+      .toggle-switch input:checked + .toggle-slider:before {
+        transform: translateX(24px);
+        background: white;
+      }
+
+      /* Checkbox */
+      .checkbox-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+      }
+
+      .checkbox-wrapper input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: var(--accent-primary);
+      }
+
+      /* Scrollbar */
+      ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: var(--bg-primary);
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: var(--bg-tertiary);
+        border-radius: 5px;
+      }
+
+      ::-webkit-scrollbar-thumb:hover {
+        background: var(--bg-hover);
+      }
+
+      /* Keyboard Shortcuts Panel */
+      .shortcuts-panel {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      .shortcut-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .shortcut-item:last-child {
+        border-bottom: none;
+      }
+
+      .shortcut-description {
+        font-size: 14px;
+        color: var(--text-secondary);
+      }
+
+      .shortcut-keys {
+        display: flex;
+        gap: 4px;
+      }
+
+      .key {
+        padding: 4px 8px;
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      /* Section Selector */
+      .section-selector {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+        padding: 12px;
+        background: var(--bg-secondary);
+        border-radius: 8px;
+      }
+
+      .section-btn {
+        flex: 1;
+        padding: 10px;
+        background: var(--bg-tertiary);
+        border: 2px solid var(--border-color);
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: var(--transition);
+        text-transform: capitalize;
+      }
+
+      .section-btn.active {
+        background: var(--accent-primary);
+        border-color: var(--accent-primary);
+        color: white;
+      }
+
+      /* Import/Export */
+      .upload-area {
+        border: 2px dashed var(--border-color);
+        border-radius: 8px;
+        padding: 32px;
+        text-align: center;
+        cursor: pointer;
+        transition: var(--transition);
+        background: var(--bg-secondary);
+      }
+
+      .upload-area:hover {
+        border-color: var(--accent-primary);
+        background: var(--bg-tertiary);
+      }
+
+      .upload-icon {
+        font-size: 48px;
+        margin-bottom: 16px;
+        opacity: 0.5;
+      }
+
+      /* Table */
+      .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--bg-secondary);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      .data-table th {
+        background: var(--bg-tertiary);
+        padding: 12px;
+        text-align: left;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-muted);
+      }
+
+      .data-table td {
+        padding: 12px;
+        border-top: 1px solid var(--border-color);
+        font-size: 14px;
+      }
+
+      .data-table tr:hover {
+        background: var(--bg-hover);
+      }
+
+      /* Badge */
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .badge-success {
+        background: rgba(16, 185, 129, 0.1);
+        color: var(--accent-success);
+      }
+
+      .badge-warning {
+        background: rgba(245, 158, 11, 0.1);
+        color: var(--accent-warning);
+      }
+
+      .badge-error {
+        background: rgba(239, 68, 68, 0.1);
+        color: var(--accent-error);
+      }
+
+      .badge-info {
+        background: rgba(59, 130, 246, 0.1);
+        color: var(--accent-primary);
+      }
+
+      /* Progress Bar */
+      .progress-bar {
+        width: 100%;
+        height: 4px;
+        background: var(--bg-tertiary);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: var(--accent-primary);
+        transition: width 0.3s ease;
+      }
+
+      /* Empty State */
+      .empty-state {
+        text-align: center;
+        padding: 64px 32px;
+      }
+
+      .empty-icon {
+        font-size: 64px;
+        opacity: 0.3;
+        margin-bottom: 16px;
+      }
+
+      .empty-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+
+      .empty-description {
+        color: var(--text-muted);
+        font-size: 14px;
+      }
+
+      /* Add Question Button */
+      .add-question-btn {
+        width: 100%;
+        padding: 16px;
+        background: var(--bg-secondary);
+        border: 2px dashed var(--border-color);
+        border-radius: 8px;
+        color: var(--text-secondary);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: var(--transition);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      .add-question-btn:hover {
+        border-color: var(--accent-primary);
+        color: var(--accent-primary);
+        background: var(--bg-tertiary);
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        .sidebar {
+          width: 200px;
+        }
+
+        .capture-grid {
+          grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <div class="app-header">
+          <div class="app-title">Screen Scribe</div>
+          <div class="app-subtitle">Quiz Transcription</div>
+        </div>
+
+        <div class="nav-tabs">
+          <div class="nav-tab active" data-tab="editor">
+            <svg
+              class="nav-tab-icon"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+              />
+            </svg>
+            <span>Editor</span>
+          </div>
+          <div class="nav-tab" data-tab="capture">
+            <svg
+              class="nav-tab-icon"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+              />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+              />
+            </svg>
+            <span>Capture</span>
+          </div>
+          <div class="nav-tab" data-tab="library">
+            <svg
+              class="nav-tab-icon"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
+              />
+            </svg>
+            <span>Library</span>
+          </div>
+          <div class="nav-tab" data-tab="import">
+            <svg
+              class="nav-tab-icon"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+              />
+            </svg>
+            <span>Import</span>
+          </div>
+          <div class="nav-tab" data-tab="settings">
+            <svg
+              class="nav-tab-icon"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+              />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+              />
+            </svg>
+            <span>Settings</span>
+          </div>
+        </div>
+
+        <div class="sidebar-footer">
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-label">Questions</span>
+              <span class="stat-value" id="stat-questions">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Images</span>
+              <span class="stat-value" id="stat-images">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Audios</span>
+              <span class="stat-value" id="stat-audios">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Autosave</span>
+              <span class="stat-value" id="stat-autosave">Off</span>
+            </div>
+          </div>
+          <button class="theme-toggle" id="theme-toggle" title="Toggle theme">
+            <svg
+              id="theme-icon-sun"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              style="display: none"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+              />
+            </svg>
+            <svg
+              id="theme-icon-moon"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Content -->
+      <div class="main-content">
+        <div class="content-header">
+          <h1 class="content-title" id="content-title">Editor</h1>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="show-shortcuts">
+              <svg
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
+                />
+              </svg>
+              Shortcuts
+            </button>
+            <button
+              class="btn btn-secondary"
+              id="undo-btn"
+              title="Undo (Ctrl+Z)"
+            >
+              <svg
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"
+                />
+              </svg>
+            </button>
+            <button
+              class="btn btn-secondary"
+              id="redo-btn"
+              title="Redo (Ctrl+Y)"
+            >
+              <svg
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M21 10h-10a8 8 0 00-8 8v2m18-10l-6 6m6-6l-6-6"
+                />
+              </svg>
+            </button>
+            <button class="btn btn-success" id="export-btn">
+              <svg
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                />
+              </svg>
+              Export
+            </button>
+          </div>
+        </div>
+
+        <div class="content-body">
+          <!-- Editor Tab -->
+          <div class="tab-content active" id="tab-editor">
+            <div class="video-container" id="video-container">
+              <div class="video-upload-zone" id="video-upload-zone">
+                <div class="video-upload-icon">📹</div>
+                <h3>Upload Video</h3>
+                <p style="color: var(--text-muted); margin-top: 8px">
+                  Click to select or drag and drop
+                </p>
+                <input
+                  type="file"
+                  id="video-input"
+                  accept="video/*"
+                  style="display: none"
+                />
+              </div>
+            </div>
+
+            <div id="video-player-section" style="display: none">
+              <div class="video-controls">
+                <button
+                  class="btn btn-secondary btn-icon"
+                  id="play-pause"
+                  title="Play/Pause (Space)"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                </button>
+                <button
+                  class="btn btn-secondary"
+                  id="skip-back"
+                  title="Skip back 5s (←)"
+                >
+                  -5s
+                </button>
+                <button
+                  class="btn btn-secondary"
+                  id="skip-forward"
+                  title="Skip forward 5s (→)"
+                >
+                  +5s
+                </button>
+                <select
+                  class="form-select"
+                  id="playback-speed"
+                  style="width: auto"
+                >
+                  <option value="0.5">0.5x</option>
+                  <option value="0.75">0.75x</option>
+                  <option value="1" selected>1x</option>
+                  <option value="1.25">1.25x</option>
+                  <option value="1.5">1.5x</option>
+                  <option value="2">2x</option>
+                </select>
+                <button
+                  class="btn btn-secondary"
+                  id="add-marker-btn"
+                  title="Add marker (M)"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
+                    />
+                  </svg>
+                  Add Marker
+                </button>
+                <button
+                  class="btn btn-primary"
+                  id="capture-frame-btn"
+                  title="Capture current frame (C)"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                    />
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+                    />
+                  </svg>
+                  Capture Frame
+                </button>
+                <button
+                  class="btn btn-secondary"
+                  id="capture-audio-start"
+                  title="Start audio capture (A)"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15.536a5 5 0 001.414 1.414m2.828-9.9a9 9 0 0112.728 0"
+                    />
+                  </svg>
+                  Capture Audio
+                </button>
+              </div>
+
+              <!-- Timeline Markers -->
+              <div class="timeline-container" id="timeline-container">
+                <div class="timeline-header">
+                  <div class="timeline-title">Video Markers</div>
+                  <button
+                    class="btn btn-secondary btn-icon"
+                    id="clear-markers"
+                    title="Clear all markers"
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                      />
+                    </svg>
+                  </button>
+                </div>
+                <div class="markers-list" id="markers-list">
+                  <!-- Markers will be added here -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Section Selector -->
+            <div class="section-selector">
+              <button class="section-btn active" data-section="alternate">
+                Alternate
+              </button>
+              <button class="section-btn" data-section="minute">Minute</button>
+              <button class="section-btn" data-section="buzzer">Buzzer</button>
+
+              <div
+                id="team-selector"
+                style="margin-left: auto; display: flex; gap: 8px"
+              >
+                <button class="section-btn active" data-team="1">Team 1</button>
+                <button class="section-btn" data-team="2">Team 2</button>
+              </div>
+            </div>
+
+            <!-- Questions Container -->
+            <div class="questions-container" id="questions-container">
+              <!-- Questions will be added here -->
+            </div>
+
+            <button class="add-question-btn" id="add-question-btn">
+              <svg
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+              Add Question (Ctrl+N)
+            </button>
+          </div>
+
+          <!-- Capture Tab -->
+          <div class="tab-content" id="tab-capture">
+            <div style="margin-bottom: 24px">
+              <div style="display: flex; gap: 12px; margin-bottom: 16px">
+                <button class="btn btn-primary" id="upload-image-btn">
+                  <svg
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                    />
+                  </svg>
+                  Upload Image
+                </button>
+                <button
+                  class="btn btn-primary"
+                  id="paste-image-btn"
+                  title="Paste from clipboard (Ctrl+V)"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+                    />
+                  </svg>
+                  Paste Image
+                </button>
+                <button class="btn btn-primary" id="upload-audio-btn">
+                  <svg
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"
+                    />
+                  </svg>
+                  Upload Audio
+                </button>
+                <button class="btn btn-secondary" id="clear-unused-media">
+                  Clear Unused
+                </button>
+              </div>
+              <input
+                type="file"
+                id="image-upload-input"
+                accept="image/*"
+                style="display: none"
+                multiple
+              />
+              <input
+                type="file"
+                id="audio-upload-input"
+                accept="audio/*"
+                style="display: none"
+                multiple
+              />
+            </div>
+
+            <h3 style="margin-bottom: 16px">Images</h3>
+            <div class="capture-grid" id="images-grid">
+              <!-- Images will be added here -->
+            </div>
+
+            <h3 style="margin: 32px 0 16px 0">Audio Files</h3>
+            <div class="capture-grid" id="audio-grid">
+              <!-- Audio files will be added here -->
+            </div>
+          </div>
+
+          <!-- Library Tab -->
+          <div class="tab-content" id="tab-library">
+            <div style="margin-bottom: 24px">
+              <input
+                type="text"
+                class="form-input"
+                id="search-input"
+                placeholder="Search questions... (Ctrl+F)"
+              />
+            </div>
+
+            <div
+              style="
+                display: flex;
+                gap: 12px;
+                margin-bottom: 16px;
+                flex-wrap: wrap;
+              "
+            >
+              <button class="btn btn-primary" id="filter-all">All</button>
+              <button class="btn btn-secondary" id="filter-alternate">
+                Alternate
+              </button>
+              <button class="btn btn-secondary" id="filter-minute">
+                Minute
+              </button>
+              <button class="btn btn-secondary" id="filter-buzzer">
+                Buzzer
+              </button>
+              <button class="btn btn-secondary" id="filter-team1">
+                Team 1
+              </button>
+              <button class="btn btn-secondary" id="filter-team2">
+                Team 2
+              </button>
+              <button class="btn btn-secondary" id="filter-with-media">
+                With Media
+              </button>
+              <button class="btn btn-secondary" id="filter-no-media">
+                No Media
+              </button>
+              <button class="btn btn-secondary" id="filter-incomplete">
+                Incomplete
+              </button>
+              <button class="btn btn-secondary" id="filter-complete">
+                Complete
+              </button>
+            </div>
+
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 16px;
+              "
+            >
+              <div style="color: var(--text-muted); font-size: 14px">
+                <span id="library-count">0 questions</span>
+              </div>
+              <div style="display: flex; gap: 8px">
+                <button class="btn btn-secondary" id="prev-page" disabled>
+                  ← Previous
+                </button>
+                <span
+                  style="padding: 8px 16px; color: var(--text-secondary)"
+                  id="page-info"
+                  >Page 1</span
+                >
+                <button class="btn btn-secondary" id="next-page">Next →</button>
+              </div>
+            </div>
+
+            <div id="library-questions">
+              <!-- Questions will be displayed here -->
+            </div>
+
+            <div
+              style="display: flex; justify-content: center; margin-top: 16px"
+            >
+              <div style="display: flex; gap: 8px">
+                <button
+                  class="btn btn-secondary"
+                  id="prev-page-bottom"
+                  disabled
+                >
+                  ← Previous
+                </button>
+                <span
+                  style="padding: 8px 16px; color: var(--text-secondary)"
+                  id="page-info-bottom"
+                  >Page 1</span
+                >
+                <button class="btn btn-secondary" id="next-page-bottom">
+                  Next →
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Import Tab -->
+          <div class="tab-content" id="tab-import">
+            <div class="settings-section">
+              <div class="settings-section-title">Import Questions</div>
+
+              <div class="upload-area" id="excel-upload-area">
+                <div class="upload-icon">📊</div>
+                <h3>Import from Excel</h3>
+                <p style="color: var(--text-muted); margin-top: 8px">
+                  Click to select .xlsx or .xls file
+                </p>
+                <input
+                  type="file"
+                  id="excel-input"
+                  accept=".xlsx,.xls"
+                  style="display: none"
+                />
+              </div>
+
+              <div
+                class="upload-area"
+                id="json-upload-area"
+                style="margin-top: 16px"
+              >
+                <div class="upload-icon">📄</div>
+                <h3>Import from JSON</h3>
+                <p style="color: var(--text-muted); margin-top: 8px">
+                  Click to select .json file
+                </p>
+                <input
+                  type="file"
+                  id="json-input"
+                  accept=".json"
+                  style="display: none"
+                />
+              </div>
+
+              <div
+                class="upload-area"
+                id="state-upload-area"
+                style="margin-top: 16px"
+              >
+                <div class="upload-icon">💾</div>
+                <h3>Import App State</h3>
+                <p style="color: var(--text-muted); margin-top: 8px">
+                  Resume from previous session
+                </p>
+                <input
+                  type="file"
+                  id="state-input"
+                  accept=".json"
+                  style="display: none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Settings Tab -->
+          <div class="tab-content" id="tab-settings">
+            <div class="settings-section">
+              <div class="settings-section-title">General Settings</div>
+
+              <div class="settings-group">
+                <div class="setting-item">
+                  <div>
+                    <div class="setting-label">Autosave</div>
+                    <div class="setting-description">
+                      Automatically save your work
+                    </div>
+                  </div>
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="autosave-toggle" />
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+
+                <div class="setting-item">
+                  <div>
+                    <div class="setting-label">Autosave Interval</div>
+                    <div class="setting-description">How often to autosave</div>
+                  </div>
+                  <select
+                    class="form-select"
+                    id="autosave-interval"
+                    style="width: auto"
+                  >
+                    <option value="30">30 seconds</option>
+                    <option value="60" selected>1 minute</option>
+                    <option value="120">2 minutes</option>
+                    <option value="300">5 minutes</option>
+                  </select>
+                </div>
+
+                <div class="setting-item">
+                  <div>
+                    <div class="setting-label">Export Base64 in JSON</div>
+                    <div class="setting-description">
+                      Include base64 data in JSON exports
+                    </div>
+                  </div>
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="export-base64-toggle" checked />
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+
+                <div class="setting-item">
+                  <div>
+                    <div class="setting-label">Image Export Format</div>
+                    <div class="setting-description">
+                      Format for exported images
+                    </div>
+                  </div>
+                  <select
+                    class="form-select"
+                    id="image-format"
+                    style="width: auto"
+                  >
+                    <option value="png">PNG</option>
+                    <option value="jpg" selected>JPG</option>
+                    <option value="webp">WebP</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-section">
+              <div class="settings-section-title">Export Sections</div>
+
+              <div class="settings-group">
+                <div class="setting-item">
+                  <div>
+                    <div class="setting-label">Include Alternate</div>
+                  </div>
+                  <label class="checkbox-wrapper">
+                    <input type="checkbox" id="export-alternate" checked />
+                  </label>
+                </div>
+
+                <div class="setting-item">
+                  <div>
+                    <div class="setting-label">Include Minute</div>
+                  </div>
+                  <label class="checkbox-wrapper">
+                    <input type="checkbox" id="export-minute" checked />
+                  </label>
+                </div>
+
+                <div class="setting-item">
+                  <div>
+                    <div class="setting-label">Include Buzzer</div>
+                  </div>
+                  <label class="checkbox-wrapper">
+                    <input type="checkbox" id="export-buzzer" checked />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-section">
+              <div class="settings-section-title">
+                Subject Order Configuration
+              </div>
+              <p
+                style="
+                  color: var(--text-muted);
+                  margin-bottom: 16px;
+                  font-size: 14px;
+                "
+              >
+                Configure the default subject order for each section. Questions
+                will auto-select subjects based on this order.
+              </p>
+
+              <div class="settings-group">
+                <div
+                  class="settings-section-title"
+                  style="font-size: 14px; margin-bottom: 12px"
+                >
+                  Alternate Section
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Team 1 Order</label>
+                  <textarea
+                    class="form-textarea"
+                    id="alternate-team1-order"
+                    rows="4"
+                    placeholder="Enter subjects, one per line"
+                  ></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Team 2 Order</label>
+                  <textarea
+                    class="form-textarea"
+                    id="alternate-team2-order"
+                    rows="4"
+                    placeholder="Enter subjects, one per line"
+                  ></textarea>
+                </div>
+              </div>
+
+              <div class="settings-group" style="margin-top: 20px">
+                <div
+                  class="settings-section-title"
+                  style="font-size: 14px; margin-bottom: 12px"
+                >
+                  Minute Section
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Team 1 Order</label>
+                  <textarea
+                    class="form-textarea"
+                    id="minute-team1-order"
+                    rows="4"
+                    placeholder="Enter subjects, one per line"
+                  ></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Team 2 Order</label>
+                  <textarea
+                    class="form-textarea"
+                    id="minute-team2-order"
+                    rows="4"
+                    placeholder="Enter subjects, one per line"
+                  ></textarea>
+                </div>
+              </div>
+
+              <div class="settings-group" style="margin-top: 20px">
+                <div
+                  class="settings-section-title"
+                  style="font-size: 14px; margin-bottom: 12px"
+                >
+                  Buzzer Section
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Subject Order</label>
+                  <textarea
+                    class="form-textarea"
+                    id="buzzer-order"
+                    rows="4"
+                    placeholder="Enter subjects, one per line"
+                  ></textarea>
+                </div>
+
+                <button class="btn btn-primary" id="save-subject-order">
+                  Save Subject Order
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Edit Media Modal -->
+    <div class="modal" id="edit-media-modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title">Edit Media</h2>
+          <button class="icon-btn" id="close-edit-media">
+            <svg
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Name</label>
+            <input type="text" class="form-input" id="media-name" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <input type="text" class="form-input" id="media-description" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Subject</label>
+            <select class="form-select" id="media-subject">
+              <option value="">-- None --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <input type="text" class="form-input" id="media-category" />
+          </div>
+          <div class="form-group" id="media-type-display" style="display: none">
+            <label class="form-label">Type</label>
+            <input
+              type="text"
+              class="form-input"
+              id="media-type-value"
+              readonly
+              style="background: var(--bg-tertiary); cursor: not-allowed"
+            />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="cancel-edit-media">
+            Cancel
+          </button>
+          <button class="btn btn-primary" id="save-edit-media">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Marker Modal -->
+    <div class="modal" id="add-marker-modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title">Add Video Marker</h2>
+          <button class="icon-btn" id="close-add-marker">
+            <svg
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Timestamp</label>
+            <input
+              type="text"
+              class="form-input"
+              id="marker-timestamp"
+              readonly
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Note (Optional)</label>
+            <textarea
+              class="form-textarea"
+              id="marker-note"
+              rows="3"
+              placeholder="Add a note about this marker..."
+            ></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="cancel-add-marker">
+            Cancel
+          </button>
+          <button class="btn btn-primary" id="save-add-marker">
+            Add Marker
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keyboard Shortcuts Modal -->
+    <div class="modal" id="shortcuts-modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title">Keyboard Shortcuts</h2>
+          <button class="icon-btn" id="close-shortcuts">
+            <svg
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="shortcuts-panel">
+            <div class="shortcut-item">
+              <div class="shortcut-description">Add new question</div>
+              <div class="shortcut-keys">
+                <span class="key">Ctrl</span>
+                <span class="key">N</span>
+              </div>
+            </div>
+            <div class="shortcut-item">
+              <div class="shortcut-description">Save / Export</div>
+              <div class="shortcut-keys">
+                <span class="key">Ctrl</span>
+                <span class="key">S</span>
+              </div>
+            </div>
+            <div class="shortcut-item">
+              <div class="shortcut-description">Search library</div>
+              <div class="shortcut-keys">
+                <span class="key">Ctrl</span>
+                <span class="key">F</span>
+              </div>
+            </div>
+            <div class="shortcut-item">
+              <div class="shortcut-description">Undo</div>
+              <div class="shortcut-keys">
+                <span class="key">Ctrl</span>
+                <span class="key">Z</span>
+              </div>
+            </div>
+            <div class="shortcut-item">
+              <div class="shortcut-description">Redo</div>
+              <div class="shortcut-keys">
+                <span class="key">Ctrl</span>
+                <span class="key">Y</span>
+              </div>
+            </div>
+            <div class="shortcut-item">
+              <div class="shortcut-description">Close modal</div>
+              <div class="shortcut-keys">
+                <span class="key">Esc</span>
+              </div>
+            </div>
+            <div class="shortcut-item">
+              <div class="shortcut-description">Play/Pause video</div>
+              <div class="shortcut-keys">
+                <span class="key">Space</span>
+              </div>
+            </div>
+            <div class="shortcut-item">
+              <div class="shortcut-description">Skip back 5 seconds</div>
+              <div class="shortcut-keys">
+                <span class="key">←</span>
+              </div>
+            </div>
+            <div class="shortcut-item">
+              <div class="shortcut-description">Skip forward 5 seconds</div>
+              <div class="shortcut-keys">
+                <span class="key">→</span>
+              </div>
+            </div>
+            <div class="shortcut-item">
+              <div class="shortcut-description">Add video marker</div>
+              <div class="shortcut-keys">
+                <span class="key">M</span>
+              </div>
+            </div>
+            <div class="shortcut-item">
+              <div class="shortcut-description">Capture video frame</div>
+              <div class="shortcut-keys">
+                <span class="key">C</span>
+              </div>
+            </div>
+            <div class="shortcut-item">
+              <div class="shortcut-description">Start audio capture</div>
+              <div class="shortcut-keys">
+                <span class="key">A</span>
+              </div>
+            </div>
+            <div class="shortcut-item">
+              <div class="shortcut-description">Paste image</div>
+              <div class="shortcut-keys">
+                <span class="key">Ctrl</span>
+                <span class="key">V</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Excel Column Mapping Modal -->
+    <div class="modal" id="excel-mapping-modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title">Map Excel Columns</h2>
+          <button class="icon-btn" id="close-excel-mapping">
+            <svg
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Select Sheet</label>
+            <select class="form-select" id="excel-sheet-select"></select>
+          </div>
+          <div id="column-mapping"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="cancel-excel-mapping">
+            Cancel
+          </button>
+          <button class="btn btn-primary" id="confirm-excel-mapping">
+            Import
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Question Modal -->
+    <div class="modal" id="edit-question-modal">
+      <div class="modal-content" style="max-width: 800px">
+        <div class="modal-header">
+          <h2 class="modal-title">Edit Question</h2>
+          <button class="icon-btn" id="close-edit-question">
+            <svg
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="question-header" style="margin-bottom: 16px">
+            <div class="question-number" id="edit-question-number"></div>
+          </div>
+          <div class="question-fields">
+            <div class="form-group">
+              <label class="form-label">Section</label>
+              <select class="form-select" id="edit-question-section">
+                <option value="alternate">Alternate</option>
+                <option value="minute">Minute</option>
+                <option value="buzzer">Buzzer</option>
+              </select>
+            </div>
+            <div class="form-group" id="edit-question-team-group">
+              <label class="form-label">Team</label>
+              <select class="form-select" id="edit-question-team">
+                <option value="1">Team 1</option>
+                <option value="2">Team 2</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Subject</label>
+              <select class="form-select" id="edit-question-subject"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Question</label>
+              <textarea
+                class="form-textarea"
+                id="edit-question-text"
+                rows="4"
+              ></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Answer</label>
+              <textarea
+                class="form-textarea"
+                id="edit-question-answer"
+                rows="3"
+              ></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Media Attachment</label>
+              <div id="edit-question-media-display" style="margin-bottom: 12px">
+                <!-- Media preview will go here -->
+              </div>
+              <div style="display: flex; gap: 8px">
+                <button class="btn btn-primary" id="edit-attach-image">
+                  <svg
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                    />
+                  </svg>
+                  Attach Image
+                </button>
+                <button class="btn btn-primary" id="edit-attach-audio">
+                  <svg
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"
+                    />
+                  </svg>
+                  Attach Audio
+                </button>
+                <button
+                  class="btn btn-error"
+                  id="edit-remove-media"
+                  style="display: none"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                  Remove Media
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-error" id="delete-question-from-modal">
+            Delete Question
+          </button>
+          <div style="flex: 1"></div>
+          <button class="btn btn-secondary" id="cancel-edit-question">
+            Cancel
+          </button>
+          <button class="btn btn-primary" id="save-edit-question">
+            Save Changes
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Media Selection Modal -->
+    <div class="modal" id="media-selection-modal">
+      <div class="modal-content" style="max-width: 900px">
+        <div class="modal-header">
+          <h2 class="modal-title" id="media-selection-title">Select Media</h2>
+          <button class="icon-btn" id="close-media-selection">
+            <svg
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <input
+              type="text"
+              class="form-input"
+              id="media-search"
+              placeholder="Search media..."
+            />
+          </div>
+          <div
+            class="capture-grid"
+            id="media-selection-grid"
+            style="max-height: 400px; overflow-y: auto"
+          >
+            <!-- Media items will be displayed here -->
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="cancel-media-selection">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export Preview Modal -->
+    <div class="modal" id="export-preview-modal">
+      <div class="modal-content" style="max-width: 700px">
+        <div class="modal-header">
+          <h2 class="modal-title">Export Preview</h2>
+          <button class="icon-btn" id="close-export-preview">
+            <svg
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="settings-section">
+            <div class="settings-section-title">Export Summary</div>
+            <div class="settings-group">
+              <div class="setting-item">
+                <div class="setting-label">Total Questions</div>
+                <div class="stat-value" id="preview-total-questions">0</div>
+              </div>
+              <div class="setting-item" id="preview-alternate-section">
+                <div>
+                  <div class="setting-label">Alternate Section</div>
+                  <div
+                    class="setting-description"
+                    id="preview-alternate-details"
+                  ></div>
+                </div>
+                <span class="badge badge-success">✓ Included</span>
+              </div>
+              <div class="setting-item" id="preview-minute-section">
+                <div>
+                  <div class="setting-label">Minute Section</div>
+                  <div
+                    class="setting-description"
+                    id="preview-minute-details"
+                  ></div>
+                </div>
+                <span class="badge badge-success">✓ Included</span>
+              </div>
+              <div class="setting-item" id="preview-buzzer-section">
+                <div>
+                  <div class="setting-label">Buzzer Section</div>
+                  <div
+                    class="setting-description"
+                    id="preview-buzzer-details"
+                  ></div>
+                </div>
+                <span class="badge badge-success">✓ Included</span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="settings-section"
+            id="preview-warnings-section"
+            style="display: none"
+          >
+            <div class="settings-section-title">Validation Warnings</div>
+            <div class="settings-group" id="preview-warnings">
+              <!-- Warnings will be added here -->
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <div class="settings-section-title">Export Contents</div>
+            <div class="settings-group">
+              <div class="setting-item">
+                <div class="setting-label">📄 JSON Files</div>
+                <div class="stat-value">3</div>
+              </div>
+              <div class="setting-item">
+                <div class="setting-label">🖼️ Images</div>
+                <div class="stat-value" id="preview-images-count">0</div>
+              </div>
+              <div class="setting-item">
+                <div class="setting-label">🎵 Audio Files</div>
+                <div class="stat-value" id="preview-audio-count">0</div>
+              </div>
+              <div class="setting-item">
+                <div class="setting-label">Estimated ZIP Size</div>
+                <div class="stat-value" id="preview-zip-size">0 MB</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <div class="settings-section-title">Export Options</div>
+            <div class="settings-group">
+              <div class="setting-item">
+                <div class="setting-label">Include Base64 in JSON</div>
+                <div class="stat-value" id="preview-base64-setting">ON</div>
+              </div>
+              <div class="setting-item">
+                <div class="setting-label">Image Format</div>
+                <div class="stat-value" id="preview-image-format">JPG</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="cancel-export-preview">
+            Cancel
+          </button>
+          <button class="btn btn-success" id="confirm-export">
+            <svg
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+              />
+            </svg>
+            Export ZIP
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- JSZip Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- SheetJS Library -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+
+    <script>
+      // App State
+      const APP = {
+        video: null,
+        videoElement: null,
+        questions: [],
+        images: [],
+        audio: [],
+        markers: [],
+        currentSection: "alternate",
+        currentTeam: 1, // 1 or 2 (only for alternate/minute)
+        settings: {
+          autosave: false,
+          autosaveInterval: 60,
+          exportBase64: true,
+          imageFormat: "jpg",
+          exportSections: {
+            alternate: true,
+            minute: true,
+            buzzer: true,
+          },
+          subjectOrder: {
+            alternate: {
+              team1: [],
+              team2: [],
+            },
+            minute: {
+              team1: [],
+              team2: [],
+            },
+            buzzer: [],
+          },
+        },
+        history: {
+          past: [],
+          future: [],
+        },
+        subjects: [
+          "Bible Knowledge",
+          "Biology",
+          "English Language",
+          "Local and International Affairs",
+          "General Knowledge",
+          "Geography",
+          "Mathematics",
+          "Literature",
+          "History",
+          "Jamaican Heritage",
+          "Physics",
+          "Theatre and Cinema",
+          "Spanish",
+          "Chemistry",
+          "Information Technology",
+          "Principles of Business",
+          "Art",
+          "French",
+          "Sports",
+          "Music",
+        ],
+        selectedMediaForQuestion: null,
+        editingMediaId: null,
+        audioCaptureStart: null,
+        excelData: null,
+      };
+
+      // IndexedDB
+      let db;
+      const DB_NAME = "VideoTranscriptionDB";
+      const DB_VERSION = 1;
+
+      function initDB() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            db = request.result;
+            resolve(db);
+          };
+
+          request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+
+            if (!db.objectStoreNames.contains("appState")) {
+              db.createObjectStore("appState", { keyPath: "id" });
+            }
+            if (!db.objectStoreNames.contains("media")) {
+              db.createObjectStore("media", { keyPath: "id" });
+            }
+          };
+        });
+      }
+
+      async function saveToIndexedDB(storeName, data) {
+        const transaction = db.transaction([storeName], "readwrite");
+        const store = transaction.objectStore(storeName);
+        await store.put(data);
+      }
+
+      async function loadFromIndexedDB(storeName, id) {
+        const transaction = db.transaction([storeName], "readonly");
+        const store = transaction.objectStore(storeName);
+        return new Promise((resolve, reject) => {
+          const request = store.get(id);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      }
+
+      // Utility Functions
+      function generateId() {
+        return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      }
+
+      function formatTime(seconds) {
+        const h = Math.floor(seconds / 3600);
+        const m = Math.floor((seconds % 3600) / 60);
+        const s = Math.floor(seconds % 60);
+        return `${h.toString().padStart(2, "0")}:${m
+          .toString()
+          .padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+      }
+
+      function formatFileSize(bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+        return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+      }
+
+      // Toast Notifications
+      function showToast(message, type = "info", title = "") {
+        const container = document.getElementById("toast-container");
+        const toast = document.createElement("div");
+        toast.className = `toast ${type}`;
+
+        const icons = {
+          success: `<svg class="toast-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--accent-success)">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>`,
+          error: `<svg class="toast-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--accent-error)">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>`,
+          warning: `<svg class="toast-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--accent-warning)">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>`,
+          info: `<svg class="toast-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--accent-primary)">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>`,
+        };
+
+        toast.innerHTML = `
+                ${icons[type] || icons.info}
+                <div class="toast-content">
+                    ${title ? `<div class="toast-title">${title}</div>` : ""}
+                    <div class="toast-message">${message}</div>
+                </div>
+                <button class="icon-btn" onclick="this.parentElement.remove()">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            `;
+
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.animation = "slideIn 0.3s ease-out reverse";
+          setTimeout(() => toast.remove(), 300);
+        }, 5000);
+      }
+
+      // History Management (Undo/Redo)
+      function saveState() {
+        const state = {
+          questions: JSON.parse(JSON.stringify(APP.questions)),
+          images: JSON.parse(JSON.stringify(APP.images)),
+          audio: JSON.parse(JSON.stringify(APP.audio)),
+          markers: JSON.parse(JSON.stringify(APP.markers)),
+        };
+
+        APP.history.past.push(state);
+        APP.history.future = [];
+
+        // Limit history size
+        if (APP.history.past.length > 50) {
+          APP.history.past.shift();
+        }
+      }
+
+      function undo() {
+        if (APP.history.past.length === 0) {
+          showToast("Nothing to undo", "info");
+          return;
+        }
+
+        const currentState = {
+          questions: JSON.parse(JSON.stringify(APP.questions)),
+          images: JSON.parse(JSON.stringify(APP.images)),
+          audio: JSON.parse(JSON.stringify(APP.audio)),
+          markers: JSON.parse(JSON.stringify(APP.markers)),
+        };
+
+        APP.history.future.push(currentState);
+        const previousState = APP.history.past.pop();
+
+        APP.questions = previousState.questions;
+        APP.images = previousState.images;
+        APP.audio = previousState.audio;
+        APP.markers = previousState.markers;
+
+        renderQuestions();
+        renderCapture();
+        renderMarkers();
+        updateStats();
+        showToast("Undo successful", "success");
+      }
+
+      function redo() {
+        if (APP.history.future.length === 0) {
+          showToast("Nothing to redo", "info");
+          return;
+        }
+
+        const currentState = {
+          questions: JSON.parse(JSON.stringify(APP.questions)),
+          images: JSON.parse(JSON.stringify(APP.images)),
+          audio: JSON.parse(JSON.stringify(APP.audio)),
+          markers: JSON.parse(JSON.stringify(APP.markers)),
+        };
+
+        APP.history.past.push(currentState);
+        const nextState = APP.history.future.pop();
+
+        APP.questions = nextState.questions;
+        APP.images = nextState.images;
+        APP.audio = nextState.audio;
+        APP.markers = nextState.markers;
+
+        renderQuestions();
+        renderCapture();
+        renderMarkers();
+        updateStats();
+        showToast("Redo successful", "success");
+      }
+
+      // Tab Navigation
+      document.querySelectorAll(".nav-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const tabName = tab.dataset.tab;
+
+          document
+            .querySelectorAll(".nav-tab")
+            .forEach((t) => t.classList.remove("active"));
+          document
+            .querySelectorAll(".tab-content")
+            .forEach((c) => c.classList.remove("active"));
+
+          tab.classList.add("active");
+          document.getElementById(`tab-${tabName}`).classList.add("active");
+
+          const titles = {
+            editor: "Editor",
+            capture: "Capture",
+            library: "Library",
+            import: "Import",
+            settings: "Settings",
+          };
+          document.getElementById("content-title").textContent =
+            titles[tabName];
+
+          if (tabName === "library") {
+            renderLibrary();
+          }
+        });
+      });
+
+      // Theme Toggle
+      document.getElementById("theme-toggle").addEventListener("click", () => {
+        const html = document.documentElement;
+        const currentTheme = html.getAttribute("data-theme");
+        const newTheme = currentTheme === "light" ? "dark" : "light";
+
+        html.setAttribute("data-theme", newTheme);
+
+        const sunIcon = document.getElementById("theme-icon-sun");
+        const moonIcon = document.getElementById("theme-icon-moon");
+
+        if (newTheme === "light") {
+          sunIcon.style.display = "block";
+          moonIcon.style.display = "none";
+        } else {
+          sunIcon.style.display = "none";
+          moonIcon.style.display = "block";
+        }
+
+        localStorage.setItem("theme", newTheme);
+      });
+
+      // Load saved theme
+      const savedTheme = localStorage.getItem("theme") || "dark";
+      document.documentElement.setAttribute("data-theme", savedTheme);
+      if (savedTheme === "light") {
+        document.getElementById("theme-icon-sun").style.display = "block";
+        document.getElementById("theme-icon-moon").style.display = "none";
+      }
+
+      // Video Upload
+      const videoUploadZone = document.getElementById("video-upload-zone");
+      const videoInput = document.getElementById("video-input");
+
+      videoUploadZone.addEventListener("click", () => videoInput.click());
+
+      videoUploadZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        videoUploadZone.style.borderColor = "var(--accent-primary)";
+      });
+
+      videoUploadZone.addEventListener("dragleave", () => {
+        videoUploadZone.style.borderColor = "var(--border-color)";
+      });
+
+      videoUploadZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        videoUploadZone.style.borderColor = "var(--border-color)";
+
+        const files = e.dataTransfer.files;
+        if (files.length > 0 && files[0].type.startsWith("video/")) {
+          handleVideoUpload(files[0]);
+        }
+      });
+
+      videoInput.addEventListener("change", (e) => {
+        if (e.target.files.length > 0) {
+          handleVideoUpload(e.target.files[0]);
+        }
+      });
+
+      function handleVideoUpload(file) {
+        const url = URL.createObjectURL(file);
+        APP.video = file;
+
+        const container = document.getElementById("video-container");
+        container.innerHTML = `<video class="video-player" id="video-element" controls src="${url}"></video>`;
+
+        APP.videoElement = document.getElementById("video-element");
+        document.getElementById("video-player-section").style.display = "block";
+
+        showToast("Video loaded successfully", "success");
+      }
+
+      // Video Controls
+      document.getElementById("play-pause")?.addEventListener("click", () => {
+        if (APP.videoElement) {
+          if (APP.videoElement.paused) {
+            APP.videoElement.play();
+          } else {
+            APP.videoElement.pause();
+          }
+        }
+      });
+
+      document.getElementById("skip-back")?.addEventListener("click", () => {
+        if (APP.videoElement) {
+          APP.videoElement.currentTime = Math.max(
+            0,
+            APP.videoElement.currentTime - 5
+          );
+        }
+      });
+
+      document.getElementById("skip-forward")?.addEventListener("click", () => {
+        if (APP.videoElement) {
+          APP.videoElement.currentTime = Math.min(
+            APP.videoElement.duration,
+            APP.videoElement.currentTime + 5
+          );
+        }
+      });
+
+      document
+        .getElementById("playback-speed")
+        ?.addEventListener("change", (e) => {
+          if (APP.videoElement) {
+            APP.videoElement.playbackRate = parseFloat(e.target.value);
+          }
+        });
+
+      // Video Markers
+      document
+        .getElementById("add-marker-btn")
+        ?.addEventListener("click", () => {
+          if (!APP.videoElement) {
+            showToast("Please load a video first", "warning");
+            return;
+          }
+
+          const timestamp = APP.videoElement.currentTime;
+          document.getElementById("marker-timestamp").value =
+            formatTime(timestamp);
+          document.getElementById("marker-note").value = "";
+          document.getElementById("add-marker-modal").classList.add("active");
+        });
+
+      document
+        .getElementById("save-add-marker")
+        ?.addEventListener("click", () => {
+          const timestamp = APP.videoElement.currentTime;
+          const note = document.getElementById("marker-note").value;
+
+          const marker = {
+            id: generateId(),
+            timestamp: timestamp,
+            note: note || `Marker at ${formatTime(timestamp)}`,
+            formattedTime: formatTime(timestamp),
+          };
+
+          saveState();
+          APP.markers.push(marker);
+          APP.markers.sort((a, b) => a.timestamp - b.timestamp);
+
+          renderMarkers();
+          document
+            .getElementById("add-marker-modal")
+            .classList.remove("active");
+          showToast("Marker added", "success");
+        });
+
+      document
+        .getElementById("clear-markers")
+        ?.addEventListener("click", () => {
+          if (confirm("Clear all markers?")) {
+            saveState();
+            APP.markers = [];
+            renderMarkers();
+            showToast("Markers cleared", "success");
+          }
+        });
+
+      function renderMarkers() {
+        const container = document.getElementById("markers-list");
+        if (!container) return;
+
+        if (APP.markers.length === 0) {
+          container.innerHTML =
+            '<div class="empty-state" style="padding: 32px;"><div class="empty-description">No markers yet</div></div>';
+          return;
+        }
+
+        container.innerHTML = APP.markers
+          .map(
+            (marker) => `
+                <div class="marker-item" onclick="jumpToMarker('${marker.id}')">
+                    <div class="marker-time">${marker.formattedTime}</div>
+                    <div class="marker-note">${marker.note}</div>
+                    <button class="icon-btn" onclick="event.stopPropagation(); deleteMarker('${marker.id}')">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                    </button>
+                </div>
+            `
+          )
+          .join("");
+      }
+
+      function jumpToMarker(id) {
+        const marker = APP.markers.find((m) => m.id === id);
+        if (marker && APP.videoElement) {
+          APP.videoElement.currentTime = marker.timestamp;
+          showToast(`Jumped to ${marker.formattedTime}`, "info");
+        }
+      }
+
+      function deleteMarker(id) {
+        saveState();
+        APP.markers = APP.markers.filter((m) => m.id !== id);
+        renderMarkers();
+        showToast("Marker deleted", "success");
+      }
+
+      // Audio Capture
+      document
+        .getElementById("capture-audio-start")
+        ?.addEventListener("click", () => {
+          if (!APP.videoElement) {
+            showToast("Please load a video first", "warning");
+            return;
+          }
+
+          if (APP.audioCaptureStart === null) {
+            APP.audioCaptureStart = APP.videoElement.currentTime;
+            document.getElementById("capture-audio-start").innerHTML = `
+                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+                        <rect x="6" y="4" width="4" height="16"/>
+                        <rect x="14" y="4" width="4" height="16"/>
+                    </svg>
+                    Stop Capture
+                `;
+            showToast("Audio capture started", "info");
+          } else {
+            const endTime = APP.videoElement.currentTime;
+            const duration = endTime - APP.audioCaptureStart;
+
+            if (duration < 1) {
+              showToast("Audio clip too short", "warning");
+              APP.audioCaptureStart = null;
+              return;
+            }
+
+            // Here we would capture the audio, but for this demo we'll create a placeholder
+            const audioItem = {
+              id: generateId(),
+              name: `Audio ${formatTime(APP.audioCaptureStart)} - ${formatTime(
+                endTime
+              )}`,
+              description: "",
+              category: "",
+              subject: "",
+              startTime: APP.audioCaptureStart,
+              endTime: endTime,
+              duration: duration,
+              data: "", // Would contain actual audio data
+              size: Math.floor((duration * 128000) / 8), // Estimate based on 128kbps
+              type: "audio/mp3",
+              source: "video-capture",
+            };
+
+            saveState();
+            APP.audio.push(audioItem);
+            renderCapture();
+            updateStats();
+
+            APP.audioCaptureStart = null;
+            document.getElementById("capture-audio-start").innerHTML = `
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15.536a5 5 0 001.414 1.414m2.828-9.9a9 9 0 0112.728 0"/>
+                    </svg>
+                    Capture Audio
+                `;
+            showToast("Audio captured", "success");
+          }
+        });
+
+      // Frame Capture
+      document
+        .getElementById("capture-frame-btn")
+        ?.addEventListener("click", () => {
+          if (!APP.videoElement) {
+            showToast("Please load a video first", "warning");
+            return;
+          }
+
+          try {
+            // Create a canvas element
+            const canvas = document.createElement("canvas");
+            canvas.width = APP.videoElement.videoWidth;
+            canvas.height = APP.videoElement.videoHeight;
+
+            // Draw the current video frame
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(APP.videoElement, 0, 0, canvas.width, canvas.height);
+
+            // Convert to base64
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.95);
+
+            // Calculate size
+            const base64Length =
+              dataUrl.length - "data:image/jpeg;base64,".length;
+            const sizeInBytes = (base64Length * 3) / 4;
+
+            // Create image item
+            const timestamp = APP.videoElement.currentTime;
+            const imageItem = {
+              id: generateId(),
+              name: `Frame at ${formatTime(timestamp)}`,
+              description: `Captured from video at ${formatTime(timestamp)}`,
+              category: "",
+              subject: "",
+              imageType: "JPEG",
+              knowledge: -1,
+              data: dataUrl,
+              size: sizeInBytes,
+              type: "image/jpeg",
+              source: "video-frame",
+            };
+
+            saveState();
+            APP.images.push(imageItem);
+            renderCapture();
+            updateStats();
+
+            showToast(`Frame captured at ${formatTime(timestamp)}`, "success");
+          } catch (err) {
+            console.error("Frame capture error:", err);
+            showToast("Failed to capture frame", "error");
+          }
+        });
+
+      // Section Selector
+      document.querySelectorAll(".section-btn[data-section]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document
+            .querySelectorAll(".section-btn[data-section]")
+            .forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          APP.currentSection = btn.dataset.section;
+
+          // Show/hide team selector based on section
+          const teamSelector = document.getElementById("team-selector");
+          if (APP.currentSection === "buzzer") {
+            teamSelector.style.display = "none";
+          } else {
+            teamSelector.style.display = "flex";
+          }
+
+          renderQuestions();
+        });
+      });
+
+      // Team Selector
+      document.querySelectorAll(".section-btn[data-team]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document
+            .querySelectorAll(".section-btn[data-team]")
+            .forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          APP.currentTeam = parseInt(btn.dataset.team);
+          renderQuestions();
+        });
+      });
+
+      // Question Management
+      function getNextSubject() {
+        if (APP.currentSection === "buzzer") {
+          // Buzzer has no teams
+          const order = APP.settings.subjectOrder.buzzer;
+          if (order.length === 0) return APP.subjects[0];
+
+          const sectionQuestions = APP.questions.filter(
+            (q) => q.section === "buzzer"
+          );
+          const nextIndex = sectionQuestions.length % order.length;
+          return order[nextIndex] || APP.subjects[0];
+        } else {
+          // Alternate or Minute with teams
+          const teamKey = `team${APP.currentTeam}`;
+          const order = APP.settings.subjectOrder[APP.currentSection][teamKey];
+          if (order.length === 0) return APP.subjects[0];
+
+          const sectionQuestions = APP.questions.filter(
+            (q) =>
+              q.section === APP.currentSection && q.team === APP.currentTeam
+          );
+          const nextIndex = sectionQuestions.length % order.length;
+          return order[nextIndex] || APP.subjects[0];
+        }
+      }
+
+      document
+        .getElementById("add-question-btn")
+        .addEventListener("click", addQuestion);
+
+      function addQuestion() {
+        const team = APP.currentSection === "buzzer" ? null : APP.currentTeam;
+
+        const sectionQuestions = APP.questions.filter(
+          (q) =>
+            q.section === APP.currentSection &&
+            (APP.currentSection === "buzzer" || q.team === team)
+        );
+        const number = sectionQuestions.length + 1;
+
+        const question = {
+          id: generateId(),
+          section: APP.currentSection,
+          team: team,
+          number: number,
+          question: "",
+          answer: "",
+          subject: getNextSubject(),
+          visual: null,
+          audio: null,
+          incomplete: true,
+        };
+
+        saveState();
+        APP.questions.push(question);
+        renderQuestions();
+        updateStats();
+        showToast("Question added", "success");
+      }
+
+      function renderQuestions() {
+        const container = document.getElementById("questions-container");
+
+        let sectionQuestions;
+        if (APP.currentSection === "buzzer") {
+          sectionQuestions = APP.questions
+            .filter((q) => q.section === "buzzer")
+            .sort((a, b) => a.number - b.number);
+        } else {
+          sectionQuestions = APP.questions
+            .filter(
+              (q) =>
+                q.section === APP.currentSection && q.team === APP.currentTeam
+            )
+            .sort((a, b) => a.number - b.number);
+        }
+
+        if (sectionQuestions.length === 0) {
+          container.innerHTML =
+            '<div class="empty-state"><div class="empty-icon">📝</div><div class="empty-title">No questions yet</div><div class="empty-description">Click "Add Question" to get started</div></div>';
+          return;
+        }
+
+        container.innerHTML = sectionQuestions
+          .map((q) => {
+            const mediaAttached = q.visual || q.audio;
+            const mediaInfo = mediaAttached
+              ? q.visual
+                ? APP.images.find((img) => img.id === q.visual)
+                : APP.audio.find((aud) => aud.id === q.audio)
+              : null;
+
+            const questionLabel =
+              q.section === "buzzer"
+                ? `${q.section.toUpperCase()} #${q.number}`
+                : `${q.section.toUpperCase()} TEAM ${q.team} #${q.number}`;
+
+            return `
+                    <div class="question-widget" data-id="${q.id}">
+                        <div class="question-header">
+                            <div class="question-number">${questionLabel}</div>
+                            <div class="question-actions">
+                                <button class="icon-btn tooltip" onclick="attachMedia('${
+                                  q.id
+                                }')" title="Attach media">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
+                                    </svg>
+                                    <span class="tooltip-text">Attach Media</span>
+                                </button>
+                                <button class="icon-btn tooltip" onclick="duplicateQuestion('${
+                                  q.id
+                                }')" title="Duplicate">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                    </svg>
+                                    <span class="tooltip-text">Duplicate</span>
+                                </button>
+                                <button class="icon-btn tooltip" onclick="deleteQuestion('${
+                                  q.id
+                                }')" title="Delete">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                    <span class="tooltip-text">Delete</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="question-fields">
+                            <div class="form-group">
+                                <label class="form-label">Subject</label>
+                                <select class="form-select" onchange="updateQuestion('${
+                                  q.id
+                                }', 'subject', this.value)">
+                                    ${APP.subjects
+                                      .map(
+                                        (s) =>
+                                          `<option value="${s}" ${
+                                            s === q.subject ? "selected" : ""
+                                          }>${s}</option>`
+                                      )
+                                      .join("")}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Question</label>
+                                <textarea class="form-textarea" oninput="updateQuestion('${
+                                  q.id
+                                }', 'question', this.value)">${
+              q.question
+            }</textarea>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Answer</label>
+                                <textarea class="form-textarea" oninput="updateQuestion('${
+                                  q.id
+                                }', 'answer', this.value)">${
+              q.answer
+            }</textarea>
+                            </div>
+                            ${
+                              mediaInfo
+                                ? `
+                                <div class="media-attachment">
+                                    ${
+                                      mediaInfo.type?.startsWith("image")
+                                        ? `<img src="${mediaInfo.data}" class="media-preview" alt="${mediaInfo.name}">`
+                                        : `<div class="media-preview" style="display: flex; align-items: center; justify-content: center; background: var(--bg-primary);">
+                                            <svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+                                            </svg>
+                                        </div>`
+                                    }
+                                    <div class="media-info">
+                                        <div class="media-name">${
+                                          mediaInfo.name
+                                        }</div>
+                                        <div class="media-meta">${formatFileSize(
+                                          mediaInfo.size
+                                        )}</div>
+                                    </div>
+                                    <button class="btn btn-error btn-icon" onclick="removeMedia('${
+                                      q.id
+                                    }')">
+                                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            `
+                                : ""
+                            }
+                        </div>
+                    </div>
+                `;
+          })
+          .join("");
+      }
+
+      function updateQuestion(id, field, value) {
+        const question = APP.questions.find((q) => q.id === id);
+        if (question) {
+          question[field] = value;
+          question.incomplete = !question.question || !question.answer;
+          updateStats();
+
+          // Don't save state for every keystroke, wait for pause
+          clearTimeout(window.questionUpdateTimeout);
+          window.questionUpdateTimeout = setTimeout(() => {
+            saveState();
+          }, 1000);
+        }
+      }
+
+      function duplicateQuestion(id) {
+        const question = APP.questions.find((q) => q.id === id);
+        if (question) {
+          const team = question.section === "buzzer" ? null : question.team;
+          const sectionQuestions = APP.questions.filter(
+            (q) =>
+              q.section === question.section &&
+              (question.section === "buzzer" || q.team === team)
+          );
+
+          const newQuestion = {
+            ...question,
+            id: generateId(),
+            number: sectionQuestions.length + 1,
+          };
+
+          saveState();
+          APP.questions.push(newQuestion);
+          renderQuestions();
+          updateStats();
+          showToast("Question duplicated", "success");
+        }
+      }
+
+      function deleteQuestion(id) {
+        if (confirm("Delete this question?")) {
+          saveState();
+          const question = APP.questions.find((q) => q.id === id);
+          APP.questions = APP.questions.filter((q) => q.id !== id);
+
+          // Renumber questions in the same section and team
+          const sectionQuestions = APP.questions
+            .filter(
+              (q) =>
+                q.section === question.section &&
+                (question.section === "buzzer" || q.team === question.team)
+            )
+            .sort((a, b) => a.number - b.number);
+
+          sectionQuestions.forEach((q, i) => {
+            q.number = i + 1;
+          });
+
+          renderQuestions();
+          updateStats();
+          showToast("Question deleted", "success");
+        }
+      }
+
+      function attachMedia(questionId) {
+        APP.selectedMediaForQuestion = questionId;
+
+        // Switch to capture tab
+        document.querySelector('[data-tab="capture"]').click();
+        showToast("Select an image or audio file to attach", "info");
+      }
+
+      function removeMedia(questionId) {
+        const question = APP.questions.find((q) => q.id === questionId);
+        if (question) {
+          saveState();
+          question.visual = null;
+          question.audio = null;
+          renderQuestions();
+          showToast("Media removed", "success");
+        }
+      }
+
+      // Capture Tab
+      document
+        .getElementById("upload-image-btn")
+        .addEventListener("click", () => {
+          document.getElementById("image-upload-input").click();
+        });
+
+      document
+        .getElementById("upload-audio-btn")
+        .addEventListener("click", () => {
+          document.getElementById("audio-upload-input").click();
+        });
+
+      document
+        .getElementById("image-upload-input")
+        .addEventListener("change", async (e) => {
+          const files = Array.from(e.target.files);
+
+          for (const file of files) {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+              const image = {
+                id: generateId(),
+                name: file.name.replace(/\.[^/.]+$/, ""),
+                description: "",
+                category: "",
+                subject: "",
+                imageType: "JPEG",
+                knowledge: -1,
+                data: event.target.result,
+                size: file.size,
+                type: file.type,
+                source: "upload",
+              };
+
+              saveState();
+              APP.images.push(image);
+              renderCapture();
+              updateStats();
+            };
+            reader.readAsDataURL(file);
+          }
+
+          showToast(`${files.length} image(s) uploaded`, "success");
+        });
+
+      document
+        .getElementById("audio-upload-input")
+        .addEventListener("change", async (e) => {
+          const files = Array.from(e.target.files);
+
+          for (const file of files) {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+              const audio = {
+                id: generateId(),
+                name: file.name.replace(/\.[^/.]+$/, ""),
+                description: "",
+                category: "",
+                data: event.target.result,
+                size: file.size,
+                type: file.type,
+                source: "upload",
+              };
+
+              saveState();
+              APP.audio.push(audio);
+              renderCapture();
+              updateStats();
+            };
+            reader.readAsDataURL(file);
+          }
+
+          showToast(`${files.length} audio file(s) uploaded`, "success");
+        });
+
+      document
+        .getElementById("paste-image-btn")
+        .addEventListener("click", async () => {
+          try {
+            const items = await navigator.clipboard.read();
+
+            for (const item of items) {
+              for (const type of item.types) {
+                if (type.startsWith("image/")) {
+                  const blob = await item.getType(type);
+                  const reader = new FileReader();
+
+                  reader.onload = (event) => {
+                    const image = {
+                      id: generateId(),
+                      name: `Pasted Image ${Date.now()}`,
+                      description: "",
+                      category: "",
+                      subject: "",
+                      imageType: "JPEG",
+                      knowledge: -1,
+                      data: event.target.result,
+                      size: blob.size,
+                      type: blob.type,
+                      source: "clipboard",
+                    };
+
+                    saveState();
+                    APP.images.push(image);
+                    renderCapture();
+                    updateStats();
+                    showToast("Image pasted from clipboard", "success");
+                  };
+
+                  reader.readAsDataURL(blob);
+                }
+              }
+            }
+          } catch (err) {
+            showToast("Failed to paste image. Please try again.", "error");
+          }
+        });
+
+      document
+        .getElementById("clear-unused-media")
+        .addEventListener("click", () => {
+          const usedImageIds = new Set(
+            APP.questions.filter((q) => q.visual).map((q) => q.visual)
+          );
+          const usedAudioIds = new Set(
+            APP.questions.filter((q) => q.audio).map((q) => q.audio)
+          );
+
+          const unusedImages = APP.images.filter(
+            (img) => !usedImageIds.has(img.id)
+          );
+          const unusedAudio = APP.audio.filter(
+            (aud) => !usedAudioIds.has(aud.id)
+          );
+
+          if (unusedImages.length === 0 && unusedAudio.length === 0) {
+            showToast("No unused media found", "info");
+            return;
+          }
+
+          if (
+            confirm(
+              `Delete ${unusedImages.length} unused image(s) and ${unusedAudio.length} unused audio file(s)?`
+            )
+          ) {
+            saveState();
+            APP.images = APP.images.filter((img) => usedImageIds.has(img.id));
+            APP.audio = APP.audio.filter((aud) => usedAudioIds.has(aud.id));
+            renderCapture();
+            updateStats();
+            showToast("Unused media cleared", "success");
+          }
+        });
+
+      function renderCapture() {
+        // Render images
+        const imagesGrid = document.getElementById("images-grid");
+        if (APP.images.length === 0) {
+          imagesGrid.innerHTML =
+            '<div class="empty-state" style="grid-column: 1/-1;"><div class="empty-description">No images yet</div></div>';
+        } else {
+          imagesGrid.innerHTML = APP.images
+            .map((img) => {
+              const isUsed = APP.questions.some((q) => q.visual === img.id);
+              const isSelected =
+                APP.selectedMediaForQuestion &&
+                !APP.questions.find(
+                  (q) => q.id === APP.selectedMediaForQuestion
+                )?.visual;
+
+              return `
+                        <div class="capture-card ${
+                          isSelected ? "selected" : ""
+                        }" onclick="selectMedia('${img.id}', 'image')">
+                            <img src="${
+                              img.data
+                            }" class="capture-preview" alt="${img.name}">
+                            <div class="capture-info">
+                                <div class="capture-name">${img.name}</div>
+                                <div class="capture-meta">${formatFileSize(
+                                  img.size
+                                )} ${isUsed ? "• Used" : ""}</div>
+                            </div>
+                            <div class="capture-actions">
+                                <button class="btn btn-secondary btn-icon" onclick="event.stopPropagation(); editMedia('${
+                                  img.id
+                                }', 'image')">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                    </svg>
+                                </button>
+                                <button class="btn btn-error btn-icon" onclick="event.stopPropagation(); deleteMedia('${
+                                  img.id
+                                }', 'image')">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+            })
+            .join("");
+        }
+
+        // Render audio
+        const audioGrid = document.getElementById("audio-grid");
+        if (APP.audio.length === 0) {
+          audioGrid.innerHTML =
+            '<div class="empty-state" style="grid-column: 1/-1;"><div class="empty-description">No audio files yet</div></div>';
+        } else {
+          audioGrid.innerHTML = APP.audio
+            .map((aud) => {
+              const isUsed = APP.questions.some((q) => q.audio === aud.id);
+              const isSelected =
+                APP.selectedMediaForQuestion &&
+                !APP.questions.find(
+                  (q) => q.id === APP.selectedMediaForQuestion
+                )?.audio;
+
+              return `
+                        <div class="capture-card ${
+                          isSelected ? "selected" : ""
+                        }" onclick="selectMedia('${aud.id}', 'audio')">
+                            <div class="capture-preview" style="display: flex; align-items: center; justify-content: center; background: var(--bg-primary);">
+                                <svg width="64" height="64" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="opacity: 0.5;">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+                                </svg>
+                            </div>
+                            <div class="capture-info">
+                                <div class="capture-name">${aud.name}</div>
+                                <div class="capture-meta">${formatFileSize(
+                                  aud.size
+                                )} ${isUsed ? "• Used" : ""}</div>
+                            </div>
+                            <div class="capture-actions">
+                                <button class="btn btn-secondary btn-icon" onclick="event.stopPropagation(); editMedia('${
+                                  aud.id
+                                }', 'audio')">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                    </svg>
+                                </button>
+                                <button class="btn btn-error btn-icon" onclick="event.stopPropagation(); deleteMedia('${
+                                  aud.id
+                                }', 'audio')">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+            })
+            .join("");
+        }
+      }
+
+      function selectMedia(id, type) {
+        if (!APP.selectedMediaForQuestion) {
+          showToast(
+            'Please click "Attach Media" on a question first',
+            "warning"
+          );
+          return;
+        }
+
+        const question = APP.questions.find(
+          (q) => q.id === APP.selectedMediaForQuestion
+        );
+        if (!question) return;
+
+        saveState();
+
+        if (type === "image") {
+          question.visual = id;
+          question.audio = null;
+        } else {
+          question.audio = id;
+          question.visual = null;
+        }
+
+        APP.selectedMediaForQuestion = null;
+
+        // Switch back to editor
+        document.querySelector('[data-tab="editor"]').click();
+        renderQuestions();
+        showToast(
+          `${type === "image" ? "Image" : "Audio"} attached to question`,
+          "success"
+        );
+      }
+
+      function editMedia(id, type) {
+        APP.editingMediaId = id;
+        const media =
+          type === "image"
+            ? APP.images.find((img) => img.id === id)
+            : APP.audio.find((aud) => aud.id === id);
+
+        if (!media) return;
+
+        document.getElementById("media-name").value = media.name || "";
+        document.getElementById("media-description").value =
+          media.description || "";
+        document.getElementById("media-category").value = media.category || "";
+
+        // Populate subject dropdown
+        const subjectSelect = document.getElementById("media-subject");
+        subjectSelect.innerHTML =
+          '<option value="">-- None --</option>' +
+          APP.subjects
+            .map(
+              (s) =>
+                `<option value="${s}" ${
+                  s === media.subject ? "selected" : ""
+                }>${s}</option>`
+            )
+            .join("");
+
+        // Auto-detect and display media type (read-only)
+        const mediaTypeDisplay = document.getElementById("media-type-display");
+        const mediaTypeValue = document.getElementById("media-type-value");
+
+        if (media.type) {
+          let typeLabel = media.type.split("/")[1]?.toUpperCase() || "UNKNOWN";
+          if (typeLabel === "MPEG") typeLabel = "MP3";
+          mediaTypeValue.value = typeLabel;
+          mediaTypeDisplay.style.display = "block";
+        } else {
+          mediaTypeDisplay.style.display = "none";
+        }
+
+        document.getElementById("edit-media-modal").classList.add("active");
+      }
+
+      document
+        .getElementById("save-edit-media")
+        .addEventListener("click", () => {
+          const id = APP.editingMediaId;
+          const media =
+            APP.images.find((img) => img.id === id) ||
+            APP.audio.find((aud) => aud.id === id);
+
+          if (media) {
+            saveState();
+            media.name = document.getElementById("media-name").value;
+            media.description =
+              document.getElementById("media-description").value;
+            media.category = document.getElementById("media-category").value;
+            media.subject = document.getElementById("media-subject").value;
+
+            renderCapture();
+            document
+              .getElementById("edit-media-modal")
+              .classList.remove("active");
+            showToast("Media updated", "success");
+          }
+        });
+
+      function deleteMedia(id, type) {
+        if (confirm("Delete this media?")) {
+          saveState();
+
+          if (type === "image") {
+            APP.images = APP.images.filter((img) => img.id !== id);
+            // Remove from questions
+            APP.questions.forEach((q) => {
+              if (q.visual === id) q.visual = null;
+            });
+          } else {
+            APP.audio = APP.audio.filter((aud) => aud.id !== id);
+            // Remove from questions
+            APP.questions.forEach((q) => {
+              if (q.audio === id) q.audio = null;
+            });
+          }
+
+          renderCapture();
+          renderQuestions();
+          updateStats();
+          showToast("Media deleted", "success");
+        }
+      }
+
+      // Library Tab
+      const LIBRARY = {
+        currentPage: 1,
+        itemsPerPage: 50,
+        currentFilter: "all",
+        searchTerm: "",
+        editingQuestionId: null,
+        mediaSelectionType: null,
+      };
+
+      function getFilteredQuestions() {
+        let filtered = [...APP.questions];
+
+        // Apply filter
+        switch (LIBRARY.currentFilter) {
+          case "alternate":
+            filtered = filtered.filter((q) => q.section === "alternate");
+            break;
+          case "minute":
+            filtered = filtered.filter((q) => q.section === "minute");
+            break;
+          case "buzzer":
+            filtered = filtered.filter((q) => q.section === "buzzer");
+            break;
+          case "team1":
+            filtered = filtered.filter((q) => q.team === 1);
+            break;
+          case "team2":
+            filtered = filtered.filter((q) => q.team === 2);
+            break;
+          case "with-media":
+            filtered = filtered.filter((q) => q.visual || q.audio);
+            break;
+          case "no-media":
+            filtered = filtered.filter((q) => !q.visual && !q.audio);
+            break;
+          case "incomplete":
+            filtered = filtered.filter((q) => q.incomplete);
+            break;
+          case "complete":
+            filtered = filtered.filter((q) => !q.incomplete);
+            break;
+        }
+
+        // Apply search
+        if (LIBRARY.searchTerm) {
+          const search = LIBRARY.searchTerm.toLowerCase();
+          filtered = filtered.filter(
+            (q) =>
+              q.question.toLowerCase().includes(search) ||
+              (q.answer && String(q.answer).toLowerCase().includes(search)) ||
+              q.subject.toLowerCase().includes(search)
+          );
+        }
+
+        // Sort by section, team, then number
+        filtered.sort((a, b) => {
+          if (a.section !== b.section) {
+            const order = ["alternate", "minute", "buzzer"];
+            return order.indexOf(a.section) - order.indexOf(b.section);
+          }
+          if (a.team !== b.team) {
+            if (a.team === null) return 1;
+            if (b.team === null) return -1;
+            return a.team - b.team;
+          }
+          return a.number - b.number;
+        });
+
+        return filtered;
+      }
+
+      function renderLibrary() {
+        const container = document.getElementById("library-questions");
+        const filtered = getFilteredQuestions();
+
+        // Update count
+        document.getElementById("library-count").textContent = `${
+          filtered.length
+        } question${filtered.length !== 1 ? "s" : ""}`;
+
+        if (filtered.length === 0) {
+          container.innerHTML =
+            '<div class="empty-state"><div class="empty-icon">📚</div><div class="empty-title">No questions found</div><div class="empty-description">Try adjusting your filters or search</div></div>';
+          return;
+        }
+
+        // Pagination
+        const totalPages = Math.ceil(filtered.length / LIBRARY.itemsPerPage);
+        const startIndex = (LIBRARY.currentPage - 1) * LIBRARY.itemsPerPage;
+        const endIndex = Math.min(
+          startIndex + LIBRARY.itemsPerPage,
+          filtered.length
+        );
+        const pageQuestions = filtered.slice(startIndex, endIndex);
+
+        // Update pagination controls
+        const pageInfo = `Page ${LIBRARY.currentPage} of ${totalPages}`;
+        document.getElementById("page-info").textContent = pageInfo;
+        document.getElementById("page-info-bottom").textContent = pageInfo;
+
+        document.getElementById("prev-page").disabled =
+          LIBRARY.currentPage === 1;
+        document.getElementById("prev-page-bottom").disabled =
+          LIBRARY.currentPage === 1;
+        document.getElementById("next-page").disabled =
+          LIBRARY.currentPage === totalPages;
+        document.getElementById("next-page-bottom").disabled =
+          LIBRARY.currentPage === totalPages;
+
+        container.innerHTML = `
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 80px;">Section</th>
+                            <th style="width: 60px;">Team</th>
+                            <th style="width: 50px;">#</th>
+                            <th style="width: 150px;">Subject</th>
+                            <th>Question</th>
+                            <th style="width: 200px;">Answer</th>
+                            <th style="width: 80px;">Media</th>
+                            <th style="width: 100px;">Status</th>
+                            <th style="width: 120px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${pageQuestions
+                          .map((q) => {
+                            const mediaInfo = q.visual
+                              ? APP.images.find((img) => img.id === q.visual)
+                              : q.audio
+                              ? APP.audio.find((aud) => aud.id === q.audio)
+                              : null;
+
+                            return `
+                                <tr onclick="openEditQuestionModal('${
+                                  q.id
+                                }')" style="cursor: pointer;">
+                                    <td><span class="badge badge-info">${
+                                      q.section
+                                    }</span></td>
+                                    <td>${q.team !== null ? q.team : "—"}</td>
+                                    <td>${q.number}</td>
+                                    <td style="font-size: 12px;">${
+                                      q.subject
+                                    }</td>
+                                    <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${
+                                      q.question ||
+                                      '<em style="color: var(--text-muted);">No question</em>'
+                                    }</td>
+                                    <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${
+                                      q.answer ||
+                                      '<em style="color: var(--text-muted);">No answer</em>'
+                                    }</td>
+                                    <td>
+                                        ${
+                                          q.visual
+                                            ? '<span class="badge badge-success">🖼️ Image</span>'
+                                            : ""
+                                        }
+                                        ${
+                                          q.audio
+                                            ? '<span class="badge badge-warning">🎵 Audio</span>'
+                                            : ""
+                                        }
+                                        ${
+                                          !q.visual && !q.audio
+                                            ? '<span style="color: var(--text-muted);">—</span>'
+                                            : ""
+                                        }
+                                    </td>
+                                    <td>
+                                        ${
+                                          q.incomplete
+                                            ? '<span class="badge badge-error">Incomplete</span>'
+                                            : '<span class="badge badge-success">Complete</span>'
+                                        }
+                                    </td>
+                                    <td onclick="event.stopPropagation();">
+                                        <div style="display: flex; gap: 4px;">
+                                            <button class="icon-btn tooltip" onclick="openEditQuestionModal('${
+                                              q.id
+                                            }')" title="Edit">
+                                                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                                </svg>
+                                                <span class="tooltip-text">Edit</span>
+                                            </button>
+                                            <button class="icon-btn tooltip" onclick="quickAttachMedia('${
+                                              q.id
+                                            }', 'image')" title="Attach Image">
+                                                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                                </svg>
+                                                <span class="tooltip-text">Attach Image</span>
+                                            </button>
+                                            <button class="icon-btn tooltip" onclick="quickAttachMedia('${
+                                              q.id
+                                            }', 'audio')" title="Attach Audio">
+                                                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+                                                </svg>
+                                                <span class="tooltip-text">Attach Audio</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                          })
+                          .join("")}
+                    </tbody>
+                </table>
+            `;
+      }
+
+      // Library Filter Buttons
+      function setupLibraryFilters() {
+        [
+          "filter-all",
+          "filter-alternate",
+          "filter-minute",
+          "filter-buzzer",
+          "filter-team1",
+          "filter-team2",
+          "filter-with-media",
+          "filter-no-media",
+          "filter-incomplete",
+          "filter-complete",
+        ].forEach((id) => {
+          const btn = document.getElementById(id);
+          if (btn) {
+            btn.addEventListener("click", () => {
+              // Update active state
+              document.querySelectorAll('[id^="filter-"]').forEach((b) => {
+                b.classList.remove("btn-primary");
+                b.classList.add("btn-secondary");
+              });
+              btn.classList.remove("btn-secondary");
+              btn.classList.add("btn-primary");
+
+              // Set filter
+              LIBRARY.currentFilter = id.replace("filter-", "");
+              LIBRARY.currentPage = 1;
+              renderLibrary();
+            });
+          }
+        });
+      }
+
+      // Library Search
+      document
+        .getElementById("search-input")
+        ?.addEventListener("input", (e) => {
+          LIBRARY.searchTerm = e.target.value;
+          LIBRARY.currentPage = 1;
+          renderLibrary();
+        });
+
+      // Library Pagination
+      function setupLibraryPagination() {
+        ["prev-page", "prev-page-bottom"].forEach((id) => {
+          document.getElementById(id)?.addEventListener("click", () => {
+            if (LIBRARY.currentPage > 1) {
+              LIBRARY.currentPage--;
+              renderLibrary();
+              document
+                .getElementById("library-questions")
+                .scrollIntoView({ behavior: "smooth" });
+            }
+          });
+        });
+
+        ["next-page", "next-page-bottom"].forEach((id) => {
+          document.getElementById(id)?.addEventListener("click", () => {
+            const filtered = getFilteredQuestions();
+            const totalPages = Math.ceil(
+              filtered.length / LIBRARY.itemsPerPage
+            );
+            if (LIBRARY.currentPage < totalPages) {
+              LIBRARY.currentPage++;
+              renderLibrary();
+              document
+                .getElementById("library-questions")
+                .scrollIntoView({ behavior: "smooth" });
+            }
+          });
+        });
+      }
+
+      // Edit Question Modal
+      function openEditQuestionModal(questionId) {
+        const question = APP.questions.find((q) => q.id === questionId);
+        if (!question) return;
+
+        LIBRARY.editingQuestionId = questionId;
+
+        const questionLabel =
+          question.section === "buzzer"
+            ? `${question.section.toUpperCase()} #${question.number}`
+            : `${question.section.toUpperCase()} TEAM ${question.team} #${
+                question.number
+              }`;
+
+        document.getElementById("edit-question-number").textContent =
+          questionLabel;
+        document.getElementById("edit-question-section").value =
+          question.section;
+
+        // Show/hide team field based on section
+        const teamGroup = document.getElementById("edit-question-team-group");
+        if (question.section === "buzzer") {
+          teamGroup.style.display = "none";
+        } else {
+          teamGroup.style.display = "block";
+          document.getElementById("edit-question-team").value = question.team;
+        }
+
+        // Populate subjects
+        const subjectSelect = document.getElementById("edit-question-subject");
+        subjectSelect.innerHTML = APP.subjects
+          .map(
+            (s) =>
+              `<option value="${s}" ${
+                s === question.subject ? "selected" : ""
+              }>${s}</option>`
+          )
+          .join("");
+
+        document.getElementById("edit-question-text").value = question.question;
+        document.getElementById("edit-question-answer").value = question.answer;
+
+        updateEditMediaDisplay(question);
+
+        document.getElementById("edit-question-modal").classList.add("active");
+      }
+
+      // Handle section change in edit modal
+      document
+        .getElementById("edit-question-section")
+        ?.addEventListener("change", (e) => {
+          const teamGroup = document.getElementById("edit-question-team-group");
+          if (e.target.value === "buzzer") {
+            teamGroup.style.display = "none";
+          } else {
+            teamGroup.style.display = "block";
+          }
+        });
+
+      function updateEditMediaDisplay(question) {
+        const display = document.getElementById("edit-question-media-display");
+        const removeBtn = document.getElementById("edit-remove-media");
+
+        if (question.visual || question.audio) {
+          const media = question.visual
+            ? APP.images.find((img) => img.id === question.visual)
+            : APP.audio.find((aud) => aud.id === question.audio);
+
+          if (media) {
+            display.innerHTML = `
+                        <div class="media-attachment">
+                            ${
+                              media.type?.startsWith("image")
+                                ? `<img src="${media.data}" class="media-preview" alt="${media.name}">`
+                                : `<div class="media-preview" style="display: flex; align-items: center; justify-content: center; background: var(--bg-primary);">
+                                    <svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+                                    </svg>
+                                </div>`
+                            }
+                            <div class="media-info">
+                                <div class="media-name">${media.name}</div>
+                                <div class="media-meta">${formatFileSize(
+                                  media.size
+                                )}</div>
+                            </div>
+                        </div>
+                    `;
+            removeBtn.style.display = "inline-flex";
+          } else {
+            display.innerHTML =
+              '<div style="color: var(--text-muted); padding: 12px;">No media attached</div>';
+            removeBtn.style.display = "none";
+          }
+        } else {
+          display.innerHTML =
+            '<div style="color: var(--text-muted); padding: 12px;">No media attached</div>';
+          removeBtn.style.display = "none";
+        }
+      }
+
+      document
+        .getElementById("save-edit-question")
+        ?.addEventListener("click", () => {
+          const question = APP.questions.find(
+            (q) => q.id === LIBRARY.editingQuestionId
+          );
+          if (!question) return;
+
+          saveState();
+
+          const newSection = document.getElementById(
+            "edit-question-section"
+          ).value;
+          const oldSection = question.section;
+          const oldTeam = question.team;
+
+          question.section = newSection;
+          question.team =
+            newSection === "buzzer"
+              ? null
+              : parseInt(document.getElementById("edit-question-team").value);
+          question.subject = document.getElementById(
+            "edit-question-subject"
+          ).value;
+          question.question =
+            document.getElementById("edit-question-text").value;
+          question.answer = document.getElementById(
+            "edit-question-answer"
+          ).value;
+          question.incomplete = !question.question || !question.answer;
+
+          // If section or team changed, renumber both old and new groups
+          if (oldSection !== newSection || oldTeam !== question.team) {
+            // Renumber old group
+            const oldQuestions = APP.questions
+              .filter(
+                (q) =>
+                  q.section === oldSection &&
+                  (oldSection === "buzzer" || q.team === oldTeam) &&
+                  q.id !== question.id
+              )
+              .sort((a, b) => a.number - b.number);
+
+            oldQuestions.forEach((q, i) => {
+              q.number = i + 1;
+            });
+
+            // Renumber new group
+            const newQuestions = APP.questions
+              .filter(
+                (q) =>
+                  q.section === newSection &&
+                  (newSection === "buzzer" || q.team === question.team)
+              )
+              .sort((a, b) => a.number - b.number);
+
+            newQuestions.forEach((q, i) => {
+              q.number = i + 1;
+            });
+          }
+
+          document
+            .getElementById("edit-question-modal")
+            .classList.remove("active");
+          renderLibrary();
+          updateStats();
+          showToast("Question updated", "success");
+        });
+
+      document
+        .getElementById("delete-question-from-modal")
+        ?.addEventListener("click", () => {
+          if (confirm("Delete this question?")) {
+            const question = APP.questions.find(
+              (q) => q.id === LIBRARY.editingQuestionId
+            );
+            if (question) {
+              saveState();
+              APP.questions = APP.questions.filter(
+                (q) => q.id !== LIBRARY.editingQuestionId
+              );
+
+              // Renumber questions in the same section and team
+              const sectionQuestions = APP.questions
+                .filter(
+                  (q) =>
+                    q.section === question.section &&
+                    (question.section === "buzzer" || q.team === question.team)
+                )
+                .sort((a, b) => a.number - b.number);
+
+              sectionQuestions.forEach((q, i) => {
+                q.number = i + 1;
+              });
+
+              document
+                .getElementById("edit-question-modal")
+                .classList.remove("active");
+              renderLibrary();
+              updateStats();
+              showToast("Question deleted", "success");
+            }
+          }
+        });
+
+      document
+        .getElementById("edit-remove-media")
+        ?.addEventListener("click", () => {
+          const question = APP.questions.find(
+            (q) => q.id === LIBRARY.editingQuestionId
+          );
+          if (question) {
+            saveState();
+            question.visual = null;
+            question.audio = null;
+            updateEditMediaDisplay(question);
+            showToast("Media removed", "success");
+          }
+        });
+
+      // Media Selection Modal
+      document
+        .getElementById("edit-attach-image")
+        ?.addEventListener("click", () => {
+          openMediaSelectionModal("image");
+        });
+
+      document
+        .getElementById("edit-attach-audio")
+        ?.addEventListener("click", () => {
+          openMediaSelectionModal("audio");
+        });
+
+      function quickAttachMedia(questionId, type) {
+        LIBRARY.editingQuestionId = questionId;
+        openMediaSelectionModal(type);
+      }
+
+      function openMediaSelectionModal(type) {
+        LIBRARY.mediaSelectionType = type;
+
+        const title = type === "image" ? "Select Image" : "Select Audio";
+        document.getElementById("media-selection-title").textContent = title;
+        document.getElementById("media-search").value = "";
+
+        renderMediaSelection("");
+        document
+          .getElementById("media-selection-modal")
+          .classList.add("active");
+      }
+
+      function renderMediaSelection(searchTerm) {
+        const grid = document.getElementById("media-selection-grid");
+        const items =
+          LIBRARY.mediaSelectionType === "image" ? APP.images : APP.audio;
+
+        let filtered = items;
+        if (searchTerm) {
+          const search = searchTerm.toLowerCase();
+          filtered = items.filter(
+            (item) =>
+              item.name.toLowerCase().includes(search) ||
+              (item.description &&
+                item.description.toLowerCase().includes(search))
+          );
+        }
+
+        if (filtered.length === 0) {
+          grid.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1/-1;">
+                        <div class="empty-description">No ${
+                          LIBRARY.mediaSelectionType === "image"
+                            ? "images"
+                            : "audio files"
+                        } found</div>
+                    </div>
+                `;
+          return;
+        }
+
+        grid.innerHTML = filtered
+          .map(
+            (item) => `
+                <div class="capture-card" onclick="selectMediaForQuestion('${
+                  item.id
+                }')">
+                    ${
+                      LIBRARY.mediaSelectionType === "image"
+                        ? `<img src="${item.data}" class="capture-preview" alt="${item.name}">`
+                        : `<div class="capture-preview" style="display: flex; align-items: center; justify-content: center; background: var(--bg-primary);">
+                            <svg width="64" height="64" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="opacity: 0.5;">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+                            </svg>
+                        </div>`
+                    }
+                    <div class="capture-info">
+                        <div class="capture-name">${item.name}</div>
+                        <div class="capture-meta">${formatFileSize(
+                          item.size
+                        )}</div>
+                    </div>
+                </div>
+            `
+          )
+          .join("");
+      }
+
+      document
+        .getElementById("media-search")
+        ?.addEventListener("input", (e) => {
+          renderMediaSelection(e.target.value);
+        });
+
+      function selectMediaForQuestion(mediaId) {
+        const question = APP.questions.find(
+          (q) => q.id === LIBRARY.editingQuestionId
+        );
+        if (!question) return;
+
+        saveState();
+
+        if (LIBRARY.mediaSelectionType === "image") {
+          question.visual = mediaId;
+          question.audio = null;
+        } else {
+          question.audio = mediaId;
+          question.visual = null;
+        }
+
+        document
+          .getElementById("media-selection-modal")
+          .classList.remove("active");
+
+        // If we're in the edit modal, update the display
+        if (
+          document
+            .getElementById("edit-question-modal")
+            .classList.contains("active")
+        ) {
+          updateEditMediaDisplay(question);
+        }
+
+        renderLibrary();
+        showToast(
+          `${
+            LIBRARY.mediaSelectionType === "image" ? "Image" : "Audio"
+          } attached`,
+          "success"
+        );
+      }
+
+      // Stats Update
+      function updateStats() {
+        document.getElementById("stat-questions").textContent =
+          APP.questions.length;
+        document.getElementById("stat-images").textContent = APP.images.length;
+        document.getElementById("stat-audios").textContent = APP.audio.length;
+      }
+
+      // Settings
+      document
+        .getElementById("autosave-toggle")
+        ?.addEventListener("change", (e) => {
+          APP.settings.autosave = e.target.checked;
+          document.getElementById("stat-autosave").textContent = e.target
+            .checked
+            ? "On"
+            : "Off";
+
+          if (e.target.checked) {
+            startAutosave();
+          } else {
+            stopAutosave();
+          }
+        });
+
+      document
+        .getElementById("autosave-interval")
+        ?.addEventListener("change", (e) => {
+          APP.settings.autosaveInterval = parseInt(e.target.value);
+          if (APP.settings.autosave) {
+            stopAutosave();
+            startAutosave();
+          }
+        });
+
+      document
+        .getElementById("export-base64-toggle")
+        ?.addEventListener("change", (e) => {
+          APP.settings.exportBase64 = e.target.checked;
+        });
+
+      document
+        .getElementById("image-format")
+        ?.addEventListener("change", (e) => {
+          APP.settings.imageFormat = e.target.value;
+        });
+
+      document
+        .getElementById("export-alternate")
+        ?.addEventListener("change", (e) => {
+          APP.settings.exportSections.alternate = e.target.checked;
+        });
+
+      document
+        .getElementById("export-minute")
+        ?.addEventListener("change", (e) => {
+          APP.settings.exportSections.minute = e.target.checked;
+        });
+
+      document
+        .getElementById("export-buzzer")
+        ?.addEventListener("change", (e) => {
+          APP.settings.exportSections.buzzer = e.target.checked;
+        });
+
+      document
+        .getElementById("save-subject-order")
+        ?.addEventListener("click", () => {
+          APP.settings.subjectOrder.alternate.team1 = document
+            .getElementById("alternate-team1-order")
+            .value.split("\n")
+            .map((s) => s.trim())
+            .filter((s) => s && APP.subjects.includes(s));
+
+          APP.settings.subjectOrder.alternate.team2 = document
+            .getElementById("alternate-team2-order")
+            .value.split("\n")
+            .map((s) => s.trim())
+            .filter((s) => s && APP.subjects.includes(s));
+
+          APP.settings.subjectOrder.minute.team1 = document
+            .getElementById("minute-team1-order")
+            .value.split("\n")
+            .map((s) => s.trim())
+            .filter((s) => s && APP.subjects.includes(s));
+
+          APP.settings.subjectOrder.minute.team2 = document
+            .getElementById("minute-team2-order")
+            .value.split("\n")
+            .map((s) => s.trim())
+            .filter((s) => s && APP.subjects.includes(s));
+
+          APP.settings.subjectOrder.buzzer = document
+            .getElementById("buzzer-order")
+            .value.split("\n")
+            .map((s) => s.trim())
+            .filter((s) => s && APP.subjects.includes(s));
+
+          showToast("Subject order saved", "success");
+        });
+
+      // Autosave
+      let autosaveTimer;
+
+      function startAutosave() {
+        autosaveTimer = setInterval(() => {
+          saveAppState();
+          showToast("Autosaved", "success");
+        }, APP.settings.autosaveInterval * 1000);
+      }
+
+      function stopAutosave() {
+        if (autosaveTimer) {
+          clearInterval(autosaveTimer);
+        }
+      }
+
+      async function saveAppState() {
+        const state = {
+          id: "app-state",
+          questions: APP.questions,
+          images: APP.images,
+          audio: APP.audio,
+          markers: APP.markers,
+          settings: APP.settings,
+          timestamp: Date.now(),
+        };
+
+        await saveToIndexedDB("appState", state);
+      }
+
+      // Export Preview
+      document.getElementById("export-btn").addEventListener("click", () => {
+        showExportPreview();
+      });
+
+      function showExportPreview() {
+        // Calculate statistics
+        const totalQuestions = APP.questions.length;
+
+        // Section stats
+        const sections = {
+          alternate: APP.questions.filter((q) => q.section === "alternate"),
+          minute: APP.questions.filter((q) => q.section === "minute"),
+          buzzer: APP.questions.filter((q) => q.section === "buzzer"),
+        };
+
+        // Update summary
+        document.getElementById("preview-total-questions").textContent =
+          totalQuestions;
+
+        // Update section details
+        ["alternate", "minute", "buzzer"].forEach((section) => {
+          const sectionQuestions = sections[section];
+          const withImages = sectionQuestions.filter((q) => q.visual).length;
+          const withAudio = sectionQuestions.filter((q) => q.audio).length;
+
+          const detailsElement = document.getElementById(
+            `preview-${section}-details`
+          );
+          const sectionElement = document.getElementById(
+            `preview-${section}-section`
+          );
+
+          if (APP.settings.exportSections[section]) {
+            detailsElement.textContent = `${sectionQuestions.length} questions (${withImages} with images, ${withAudio} with audio)`;
+            sectionElement.querySelector(".badge").className =
+              "badge badge-success";
+            sectionElement.querySelector(".badge").textContent = "✓ Included";
+          } else {
+            detailsElement.textContent = `${sectionQuestions.length} questions`;
+            sectionElement.querySelector(".badge").className =
+              "badge badge-error";
+            sectionElement.querySelector(".badge").textContent = "✗ Excluded";
+          }
+        });
+
+        // Calculate warnings
+        const warnings = [];
+        const incompleteQuestions = APP.questions.filter((q) => q.incomplete);
+        if (incompleteQuestions.length > 0) {
+          warnings.push({
+            type: "warning",
+            message: `${incompleteQuestions.length} incomplete question(s) (missing text) - will be exported anyway`,
+          });
+        }
+
+        // Check for missing media references
+        const missingMedia = [];
+        APP.questions.forEach((q) => {
+          if (q.visual && !APP.images.find((img) => img.id === q.visual)) {
+            missingMedia.push(q.id);
+          }
+          if (q.audio && !APP.audio.find((aud) => aud.id === q.audio)) {
+            missingMedia.push(q.id);
+          }
+        });
+
+        if (missingMedia.length > 0) {
+          warnings.push({
+            type: "error",
+            message: `${missingMedia.length} question(s) reference media that no longer exists`,
+          });
+        }
+
+        // Get unique media used in questions
+        const usedImageIds = new Set(
+          APP.questions.filter((q) => q.visual).map((q) => q.visual)
+        );
+        const usedAudioIds = new Set(
+          APP.questions.filter((q) => q.audio).map((q) => q.audio)
+        );
+        const usedImages = APP.images.filter((img) => usedImageIds.has(img.id));
+        const usedAudio = APP.audio.filter((aud) => usedAudioIds.has(aud.id));
+
+        // Display warnings
+        const warningsSection = document.getElementById(
+          "preview-warnings-section"
+        );
+        const warningsContainer = document.getElementById("preview-warnings");
+
+        if (warnings.length > 0) {
+          warningsSection.style.display = "block";
+          warningsContainer.innerHTML = warnings
+            .map(
+              (w) => `
+                    <div class="setting-item">
+                        <div>
+                            <span class="badge ${
+                              w.type === "error"
+                                ? "badge-error"
+                                : "badge-warning"
+                            }">
+                                ${w.type === "error" ? "⚠️" : "⚠️"}
+                            </span>
+                            <span style="margin-left: 8px;">${w.message}</span>
+                        </div>
+                    </div>
+                `
+            )
+            .join("");
+        } else {
+          warningsSection.style.display = "none";
+        }
+
+        // Update export contents
+        document.getElementById("preview-images-count").textContent = `${
+          usedImages.length
+        } (${formatFileSize(
+          usedImages.reduce((sum, img) => sum + img.size, 0)
+        )})`;
+        document.getElementById("preview-audio-count").textContent = `${
+          usedAudio.length
+        } (${formatFileSize(
+          usedAudio.reduce((sum, aud) => sum + aud.size, 0)
+        )})`;
+
+        // Calculate estimated ZIP size
+        const totalMediaSize =
+          usedImages.reduce((sum, img) => sum + img.size, 0) +
+          usedAudio.reduce((sum, aud) => sum + aud.size, 0);
+        const jsonEstimate = totalQuestions * 500; // Rough estimate
+        const totalSize = totalMediaSize + jsonEstimate;
+        document.getElementById("preview-zip-size").textContent =
+          formatFileSize(totalSize);
+
+        // Update settings preview
+        document.getElementById("preview-base64-setting").textContent = APP
+          .settings.exportBase64
+          ? "ON"
+          : "OFF";
+        document.getElementById("preview-image-format").textContent =
+          APP.settings.imageFormat.toUpperCase();
+
+        // Show modal
+        document.getElementById("export-preview-modal").classList.add("active");
+      }
+
+      // Export confirmation
+      document
+        .getElementById("confirm-export")
+        ?.addEventListener("click", async () => {
+          document
+            .getElementById("export-preview-modal")
+            .classList.remove("active");
+          await performExport();
+        });
+
+      // Export
+      async function performExport() {
+        try {
+          showToast("Preparing export...", "info");
+
+          const zip = new JSZip();
+
+          // Get unique media used in questions
+          const usedImageIds = new Set(
+            APP.questions.filter((q) => q.visual).map((q) => q.visual)
+          );
+          const usedAudioIds = new Set(
+            APP.questions.filter((q) => q.audio).map((q) => q.audio)
+          );
+          const usedImages = APP.images.filter((img) =>
+            usedImageIds.has(img.id)
+          );
+          const usedAudio = APP.audio.filter((aud) => usedAudioIds.has(aud.id));
+
+          // Create folders
+          const imagesFolder = zip.folder("images");
+          const audioFolder = zip.folder("audio");
+
+          // Add images
+          for (const img of usedImages) {
+            const base64Data = img.data.split(",")[1];
+            const ext = img.type.split("/")[1] || "jpg";
+            imagesFolder.file(`${img.name}.${ext}`, base64Data, {
+              base64: true,
+            });
+          }
+
+          // Add audio
+          for (const aud of usedAudio) {
+            const base64Data = aud.data.split(",")[1];
+            const ext = aud.type.split("/")[1] || "mp3";
+            audioFolder.file(`${aud.name}.${ext}`, base64Data, {
+              base64: true,
+            });
+          }
+
+          // 1. App State JSON
+          const appState = {
+            questions: APP.questions,
+            images: APP.images,
+            audio: APP.audio,
+            markers: APP.markers,
+            settings: APP.settings,
+            exportDate: new Date().toISOString(),
+          };
+          zip.file("app-state.json", JSON.stringify(appState, null, 2));
+
+          // 2. Vizhub JSON
+          const vizhubData = usedImages.map((img) => ({
+            id: img.id,
+            name: img.name,
+            description: img.description,
+            knowledge: img.knowledge || -1,
+            src: APP.settings.exportBase64
+              ? img.data
+              : `images/${img.id}.${img.type.split("/")[1] || "jpg"}`,
+            size: formatFileSize(img.size),
+          }));
+          zip.file("vizhub.json", JSON.stringify(vizhubData, null, 2));
+
+          // 3. Screen-scribe JSON
+          const screenScribeData = {};
+
+          ["alternate", "minute", "buzzer"].forEach((section) => {
+            if (APP.settings.exportSections[section]) {
+              screenScribeData[section] = APP.questions
+                .filter((q) => q.section === section)
+                .sort((a, b) => {
+                  // Sort by team first (if applicable), then by number
+                  if (section !== "buzzer") {
+                    if (a.team !== b.team) return a.team - b.team;
+                  }
+                  return a.number - b.number;
+                })
+                .map((q) => {
+                  const data = {
+                    id:
+                      section === "buzzer"
+                        ? `${q.section}-${q.number}`
+                        : `${q.section}-team${q.team}-${q.number}`,
+                    section: q.section,
+                    team: q.team,
+                    number: q.number,
+                    question: q.question,
+                    answer: q.answer,
+                    subjects: [q.subject],
+                    visual: null,
+                    audio: null,
+                  };
+
+                  if (q.visual) {
+                    const img = APP.images.find((i) => i.id === q.visual);
+                    if (img) {
+                      data.visual = APP.settings.exportBase64
+                        ? img.data
+                        : `images/${img.name}.${
+                            img.type.split("/")[1] || "jpg"
+                          }`;
+                    }
+                  }
+
+                  if (q.audio) {
+                    const aud = APP.audio.find((a) => a.id === q.audio);
+                    if (aud) {
+                      data.audio = APP.settings.exportBase64
+                        ? aud.data
+                        : `audio/${aud.id}.${aud.type.split("/")[1] || "mp3"}`;
+                    }
+                  }
+
+                  return data;
+                });
+            }
+          });
+
+          zip.file(
+            "screen-scribe.json",
+            JSON.stringify(screenScribeData, null, 2)
+          );
+
+          // Generate zip
+          showToast("Generating ZIP file...", "info");
+          const blob = await zip.generateAsync({ type: "blob" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `quiz-export-${Date.now()}.zip`;
+          a.click();
+
+          showToast("Export successful", "success", "Download Started");
+        } catch (err) {
+          console.error(err);
+          showToast("Export failed: " + err.message, "error");
+        }
+      }
+
+      // Import
+      document
+        .getElementById("excel-upload-area")
+        .addEventListener("click", () => {
+          document.getElementById("excel-input").click();
+        });
+
+      document
+        .getElementById("json-upload-area")
+        .addEventListener("click", () => {
+          document.getElementById("json-input").click();
+        });
+
+      document
+        .getElementById("state-upload-area")
+        .addEventListener("click", () => {
+          document.getElementById("state-input").click();
+        });
+
+      document
+        .getElementById("excel-input")
+        .addEventListener("change", async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+
+          try {
+            const data = await file.arrayBuffer();
+            const workbook = XLSX.read(data);
+
+            APP.excelData = workbook;
+
+            // Show sheet selector
+            const modal = document.getElementById("excel-mapping-modal");
+            const sheetSelect = document.getElementById("excel-sheet-select");
+            sheetSelect.innerHTML = workbook.SheetNames.map(
+              (name) => `<option value="${name}">${name}</option>`
+            ).join("");
+
+            showColumnMapping(workbook, workbook.SheetNames[0]);
+            modal.classList.add("active");
+          } catch (err) {
+            showToast("Failed to read Excel file", "error");
+          }
+        });
+
+      document
+        .getElementById("excel-sheet-select")
+        ?.addEventListener("change", (e) => {
+          showColumnMapping(APP.excelData, e.target.value);
+        });
+
+      function showColumnMapping(workbook, sheetName) {
+        const sheet = workbook.Sheets[sheetName];
+        const data = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+        const headers = data[0] || [];
+
+        const container = document.getElementById("column-mapping");
+        container.innerHTML = `
+                <div style="margin-top: 16px;">
+                    <h4 style="margin-bottom: 12px;">Map Columns</h4>
+                    ${["Question", "Answer", "Subject", "Section", "Team"]
+                      .map(
+                        (field) => `
+                        <div class="form-group">
+                            <label class="form-label">${field}</label>
+                            <select class="form-select" data-field="${field.toLowerCase()}">
+                                <option value="">-- Select Column --</option>
+                                ${headers
+                                  .map(
+                                    (h, i) =>
+                                      `<option value="${i}">${h}</option>`
+                                  )
+                                  .join("")}
+                            </select>
+                        </div>
+                    `
+                      )
+                      .join("")}
+                </div>
+            `;
+      }
+
+      document
+        .getElementById("confirm-excel-mapping")
+        ?.addEventListener("click", () => {
+          const sheetName = document.getElementById("excel-sheet-select").value;
+          const sheet = APP.excelData.Sheets[sheetName];
+          const data = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+          const mapping = {
+            question: parseInt(
+              document.querySelector('[data-field="question"]').value
+            ),
+            answer: parseInt(
+              document.querySelector('[data-field="answer"]').value
+            ),
+            subject: parseInt(
+              document.querySelector('[data-field="subject"]').value
+            ),
+            section: parseInt(
+              document.querySelector('[data-field="section"]').value
+            ),
+            team: parseInt(document.querySelector('[data-field="team"]').value),
+          };
+
+          if (isNaN(mapping.question) || isNaN(mapping.answer)) {
+            showToast("Please map Question and Answer columns", "warning");
+            return;
+          }
+
+          saveState();
+
+          let imported = 0;
+          for (let i = 1; i < data.length; i++) {
+            const row = data[i];
+            if (!row[mapping.question]) continue;
+
+            const section =
+              !isNaN(mapping.section) && row[mapping.section]
+                ? row[mapping.section].toLowerCase()
+                : "alternate";
+
+            const team =
+              section === "buzzer"
+                ? null
+                : !isNaN(mapping.team) && row[mapping.team]
+                ? parseInt(row[mapping.team])
+                : 1;
+
+            const sectionQuestions = APP.questions.filter(
+              (q) =>
+                q.section === section &&
+                (section === "buzzer" || q.team === team)
+            );
+
+            const question = {
+              id: generateId(),
+              section: section,
+              team: team,
+              number: sectionQuestions.length + 1,
+              question: row[mapping.question] || "",
+              answer: row[mapping.answer] || "",
+              subject:
+                !isNaN(mapping.subject) && row[mapping.subject]
+                  ? row[mapping.subject]
+                  : APP.subjects[0],
+              visual: null,
+              audio: null,
+              incomplete: !row[mapping.question] || !row[mapping.answer],
+            };
+
+            APP.questions.push(question);
+            imported++;
+          }
+
+          document
+            .getElementById("excel-mapping-modal")
+            .classList.remove("active");
+          renderQuestions();
+          updateStats();
+          showToast(`Imported ${imported} questions from Excel`, "success");
+        });
+
+      document
+        .getElementById("json-input")
+        .addEventListener("change", async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+
+          try {
+            const text = await file.text();
+            const data = JSON.parse(text);
+
+            // Assume it's screen-scribe format
+            saveState();
+
+            let imported = 0;
+            ["alternate", "minute", "buzzer"].forEach((section) => {
+              if (data[section]) {
+                data[section].forEach((q) => {
+                  const question = {
+                    id: generateId(),
+                    section: section,
+                    team:
+                      q.team !== undefined
+                        ? q.team
+                        : section === "buzzer"
+                        ? null
+                        : 1,
+                    number: q.number,
+                    question: q.question,
+                    answer: q.answer,
+                    subject: q.subjects?.[0] || APP.subjects[0],
+                    visual: null,
+                    audio: null,
+                    incomplete: !q.question || !q.answer,
+                  };
+
+                  APP.questions.push(question);
+                  imported++;
+                });
+              }
+            });
+
+            renderQuestions();
+            updateStats();
+            showToast(`Imported ${imported} questions from JSON`, "success");
+          } catch (err) {
+            showToast("Failed to import JSON", "error");
+          }
+        });
+
+      document
+        .getElementById("state-input")
+        .addEventListener("change", async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+
+          try {
+            const text = await file.text();
+            const state = JSON.parse(text);
+
+            if (confirm("This will replace all current data. Continue?")) {
+              APP.questions = state.questions || [];
+              APP.images = state.images || [];
+              APP.audio = state.audio || [];
+              APP.markers = state.markers || [];
+
+              // Deep merge settings to preserve nested structures
+              if (state.settings) {
+                APP.settings = {
+                  ...APP.settings,
+                  ...state.settings,
+                  exportSections: {
+                    ...APP.settings.exportSections,
+                    ...(state.settings.exportSections || {}),
+                  },
+                  subjectOrder: {
+                    alternate: {
+                      team1:
+                        state.settings.subjectOrder?.alternate?.team1 ||
+                        APP.settings.subjectOrder.alternate.team1,
+                      team2:
+                        state.settings.subjectOrder?.alternate?.team2 ||
+                        APP.settings.subjectOrder.alternate.team2,
+                    },
+                    minute: {
+                      team1:
+                        state.settings.subjectOrder?.minute?.team1 ||
+                        APP.settings.subjectOrder.minute.team1,
+                      team2:
+                        state.settings.subjectOrder?.minute?.team2 ||
+                        APP.settings.subjectOrder.minute.team2,
+                    },
+                    buzzer:
+                      state.settings.subjectOrder?.buzzer ||
+                      APP.settings.subjectOrder.buzzer,
+                  },
+                };
+              }
+
+              renderQuestions();
+              renderCapture();
+              renderMarkers();
+              updateStats();
+              showToast("App state restored", "success");
+            }
+          } catch (err) {
+            showToast("Failed to import app state", "error");
+          }
+        });
+
+      // Keyboard Shortcuts
+      document.addEventListener("keydown", (e) => {
+        // Ctrl+N: Add question
+        if (e.ctrlKey && e.key === "n") {
+          e.preventDefault();
+          addQuestion();
+        }
+
+        // Ctrl+S: Export
+        if (e.ctrlKey && e.key === "s") {
+          e.preventDefault();
+          document.getElementById("export-btn").click();
+        }
+
+        // Ctrl+Z: Undo
+        if (e.ctrlKey && e.key === "z") {
+          e.preventDefault();
+          undo();
+        }
+
+        // Ctrl+Y: Redo
+        if (e.ctrlKey && e.key === "y") {
+          e.preventDefault();
+          redo();
+        }
+
+        // Ctrl+F: Focus search
+        if (e.ctrlKey && e.key === "f") {
+          e.preventDefault();
+          document.querySelector('[data-tab="library"]').click();
+          setTimeout(() => {
+            document.getElementById("search-input").focus();
+          }, 100);
+        }
+
+        // Escape: Close modals
+        if (e.key === "Escape") {
+          document.querySelectorAll(".modal.active").forEach((modal) => {
+            modal.classList.remove("active");
+          });
+        }
+
+        // Space: Play/Pause (if video focused)
+        if (
+          e.key === " " &&
+          APP.videoElement &&
+          document.activeElement === document.body
+        ) {
+          e.preventDefault();
+          if (APP.videoElement.paused) {
+            APP.videoElement.play();
+          } else {
+            APP.videoElement.pause();
+          }
+        }
+
+        // Arrow keys: Skip video
+        if (e.key === "ArrowLeft" && APP.videoElement) {
+          e.preventDefault();
+          APP.videoElement.currentTime = Math.max(
+            0,
+            APP.videoElement.currentTime - 5
+          );
+        }
+        if (e.key === "ArrowRight" && APP.videoElement) {
+          e.preventDefault();
+          APP.videoElement.currentTime = Math.min(
+            APP.videoElement.duration,
+            APP.videoElement.currentTime + 5
+          );
+        }
+
+        // M: Add marker
+        if (
+          e.key === "m" &&
+          APP.videoElement &&
+          document.activeElement === document.body
+        ) {
+          e.preventDefault();
+          document.getElementById("add-marker-btn").click();
+        }
+
+        // C: Capture frame
+        if (
+          e.key === "c" &&
+          APP.videoElement &&
+          document.activeElement === document.body
+        ) {
+          e.preventDefault();
+          document.getElementById("capture-frame-btn").click();
+        }
+
+        // A: Audio capture
+        if (
+          e.key === "a" &&
+          APP.videoElement &&
+          document.activeElement === document.body
+        ) {
+          e.preventDefault();
+          document.getElementById("capture-audio-start").click();
+        }
+
+        // Ctrl+V: Paste image
+        if (
+          e.ctrlKey &&
+          e.key === "v" &&
+          document.activeElement === document.body
+        ) {
+          e.preventDefault();
+          document.getElementById("paste-image-btn").click();
+        }
+      });
+
+      // Show shortcuts modal
+      document
+        .getElementById("show-shortcuts")
+        .addEventListener("click", () => {
+          document.getElementById("shortcuts-modal").classList.add("active");
+        });
+
+      // Modal close handlers
+      document.querySelectorAll('[id^="close-"]').forEach((btn) => {
+        btn.addEventListener("click", () => {
+          btn.closest(".modal").classList.remove("active");
+        });
+      });
+
+      document.querySelectorAll('[id^="cancel-"]').forEach((btn) => {
+        btn.addEventListener("click", () => {
+          btn.closest(".modal").classList.remove("active");
+        });
+      });
+
+      // Close modals on outside click
+      document.querySelectorAll(".modal").forEach((modal) => {
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) {
+            modal.classList.remove("active");
+          }
+        });
+      });
+
+      // Undo/Redo buttons
+      document.getElementById("undo-btn").addEventListener("click", undo);
+      document.getElementById("redo-btn").addEventListener("click", redo);
+
+      // Initialize
+      async function init() {
+        await initDB();
+
+        // Try to load saved state
+        const savedState = await loadFromIndexedDB("appState", "app-state");
+        if (savedState) {
+          if (confirm("Resume from last session?")) {
+            APP.questions = savedState.questions || [];
+            APP.images = savedState.images || [];
+            APP.audio = savedState.audio || [];
+            APP.markers = savedState.markers || [];
+
+            // Deep merge settings to preserve nested structures
+            if (savedState.settings) {
+              APP.settings = {
+                ...APP.settings,
+                ...savedState.settings,
+                exportSections: {
+                  ...APP.settings.exportSections,
+                  ...(savedState.settings.exportSections || {}),
+                },
+                subjectOrder: {
+                  alternate: {
+                    team1:
+                      savedState.settings.subjectOrder?.alternate?.team1 ||
+                      APP.settings.subjectOrder.alternate.team1,
+                    team2:
+                      savedState.settings.subjectOrder?.alternate?.team2 ||
+                      APP.settings.subjectOrder.alternate.team2,
+                  },
+                  minute: {
+                    team1:
+                      savedState.settings.subjectOrder?.minute?.team1 ||
+                      APP.settings.subjectOrder.minute.team1,
+                    team2:
+                      savedState.settings.subjectOrder?.minute?.team2 ||
+                      APP.settings.subjectOrder.minute.team2,
+                  },
+                  buzzer:
+                    savedState.settings.subjectOrder?.buzzer ||
+                    APP.settings.subjectOrder.buzzer,
+                },
+              };
+            }
+
+            renderQuestions();
+            renderCapture();
+            renderMarkers();
+            updateStats();
+
+            showToast("Session restored", "success");
+          }
+        }
+
+        // Load settings into UI
+        document.getElementById("autosave-toggle").checked =
+          APP.settings.autosave;
+        document.getElementById("autosave-interval").value =
+          APP.settings.autosaveInterval;
+        document.getElementById("export-base64-toggle").checked =
+          APP.settings.exportBase64;
+        document.getElementById("image-format").value =
+          APP.settings.imageFormat;
+        document.getElementById("export-alternate").checked =
+          APP.settings.exportSections.alternate;
+        document.getElementById("export-minute").checked =
+          APP.settings.exportSections.minute;
+        document.getElementById("export-buzzer").checked =
+          APP.settings.exportSections.buzzer;
+
+        document.getElementById("alternate-team1-order").value = (
+          APP.settings.subjectOrder?.alternate?.team1 || []
+        ).join("\n");
+        document.getElementById("alternate-team2-order").value = (
+          APP.settings.subjectOrder?.alternate?.team2 || []
+        ).join("\n");
+        document.getElementById("minute-team1-order").value = (
+          APP.settings.subjectOrder?.minute?.team1 || []
+        ).join("\n");
+        document.getElementById("minute-team2-order").value = (
+          APP.settings.subjectOrder?.minute?.team2 || []
+        ).join("\n");
+        document.getElementById("buzzer-order").value = (
+          APP.settings.subjectOrder?.buzzer || []
+        ).join("\n");
+
+        if (APP.settings.autosave) {
+          startAutosave();
+          document.getElementById("stat-autosave").textContent = "On";
+        }
+
+        // Initialize library features
+        setupLibraryFilters();
+        setupLibraryPagination();
+
+        updateStats();
+      }
+
+      init();
+    </script>
+  </body>
+</html>
